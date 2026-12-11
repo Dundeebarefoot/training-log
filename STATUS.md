@@ -5,9 +5,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Warmer look: paper and post-its (built 11 December 2026 on
-   `further-development`, not published; ask to publish it, then reopen the
-   app once).** A few minutes:
+1. **Warmer look: paper and post-its (published 11 December 2026 with the
+   owner's say-so, `2550c30`; the run passed and the live site carries it;
+   reopen the app once, Settings should end "· 2550c30").** A few minutes:
    - Open Today. Does it feel warmer, and do the notes look stuck on rather
      than drawn?
    - Is your Home space sand, like Three Hats? If not, pick Sand in the
@@ -418,13 +418,13 @@ pass and the build is clean. Not on the phone.
 
 - **Warmer look: paper and post-its** (`docs/plans/warmer-look.md`,
   planned 11 December 2026 from the approved design canvas). **All six steps
-  built** 11 December on `further-development` (not published): warm paper
+  built** 11 December on `further-development` (**published** 11 December with the owner's say-so, `2550c30`; the run passed and the live site carries it): warm paper
   and ink with Nunito bundled; `src/lib/paper.ts` maps each space to one of
   six post-it papers (Home sand, as in Three Hats); Today's cards, Week, Plan's
   pieces and the exercise screen are post-its; every other screen is on
   paper. Looks only, no database version. Contrast measured on 20 screens,
   light and dark; 386 tests and the build pass. **Next:** the owner tries
-  phone item 1, then says whether to publish.
+  phone item 1.
 
 - **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
   3 December 2026; the owner answered all three design questions). Ladder
