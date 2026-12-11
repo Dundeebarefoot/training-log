@@ -72,6 +72,7 @@ import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './Me
 import { BODY_WEIGHT_KEY, newRecords } from '../lib/stats';
 import { bodyText, shownAs } from '../lib/bodyweight';
 import { displayColour } from '../lib/colours';
+import { paperStyle } from '../lib/paper';
 import { whatFollows, type AfterSet } from '../lib/afterSet';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -924,6 +925,8 @@ export function FocusExercise({
     return (
       <>
         <div className="s-body ex-log">
+          {/* The exercise as one large post-it in its space's paper (docs/plans/warmer-look.md). */}
+          <div className="ex-sheet postit taped">
           <div className="ex-top">
             <h1 className="ex-name">{exercise.name}</h1>
             {/* While a total waits to be logged the format stays as it is. */}
@@ -986,6 +989,7 @@ export function FocusExercise({
               ))}
             </div>
           )}
+          </div>
         </div>
 
         <div className="s-foot">
@@ -1047,6 +1051,9 @@ export function FocusExercise({
   return (
     <>
       <div className="s-body ex-log">
+        {/* The name, the sets, the large number and the weight on one large post-it in the
+            space's paper (docs/plans/warmer-look.md). Log, Rest, Finish and ⓘ stay off it. */}
+        <div className="ex-sheet postit taped">
         <div className="ex-top">
           <h1 className="ex-name">{exercise.name}</h1>
           <FormatPill item={item} rest={rest} onOpen={() => setFormatOpen(true)} />
@@ -1129,6 +1136,7 @@ export function FocusExercise({
             </b>
           </div>
         )}
+        </div>
       </div>
 
       <div className="s-foot">
@@ -1953,7 +1961,7 @@ export function ExerciseFlow({
   };
 
   return (
-    <div className="session" style={{ ['--space' as string]: displayColour(space?.color) }}>
+    <div className="session" style={{ ...paperStyle(space?.color), ['--space' as string]: displayColour(space?.color) }}>
       <header className="s-head">
         <button className="icon-btn" aria-label={w.items.length === 1 ? 'Back' : `Back to ${w.title}`} onClick={back}>
           {Icon.back}

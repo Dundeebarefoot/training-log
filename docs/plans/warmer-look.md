@@ -175,13 +175,25 @@ was already listed as not verified.
 
 ### 5. The exercise screen
 
-- [ ] The block holding the name, set dots, reps hero and the weight line
+- [x] The block holding the name, set dots, reps hero and the weight line
   becomes one large post-it in the space's paper (tilt −0.8°, taped); the
   − and + sit on it; Log stays ink with a pressed edge. Rest, Finish and
   ⓘ stay off the note. Time and distance exercises the same.
 
 Done: checked in the preview at 375 px, light and dark, with reps, time,
 distance, a ladder and an EMOM.
+
+**Built 11 December 2026.** `.ex-sheet.postit.taped` wraps the name, the
+format pill, the dots, the large number and the weight (also AMRAP before
+Start and when its total waits); the session screen sets the space's paper
+(`paperStyle`). Inside the note the colour tokens point at the paper, so
+the controls keep their own rules; the weight sits under a dashed line, as
+on the canvas. The main button under the note keeps ink with a darker
+bottom edge (`--press-edge`). Small decision: a running EMOM, intervals or
+AMRAP shows its clock ring on the page, off the note, like Rest. Checked in
+the preview at 375 px, light and dark: weight and reps (+ still works),
+time, distance, a ladder and an EMOM before and while running; no text
+under 4.5 : 1.
 
 ### 6. Sweep
 

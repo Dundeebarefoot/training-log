@@ -57,6 +57,10 @@
   /* Week's ruled sheet: today's row lightly highlighted, and the margin line. */
   --today-row: #fbf3dc;
   --margin-line: #efc9bf;
+  /* Buttons and fields sitting on a post-it: a little lighter than the paper. */
+  --on-paper: rgb(255 255 255 / 0.45);
+  /* The bottom edge of a pressed-looking ink button (Log). */
+  --press-edge: #0e0c09;
   --nav-h: 60px;
   color-scheme: light dark;
 }
@@ -87,6 +91,8 @@
     --tape: rgb(255 255 255 / 0.14);
     --today-row: #29231a;
     --margin-line: #4f2f29;
+    --on-paper: rgb(255 255 255 / 0.08);
+    --press-edge: #9d9584;
   }
 }
 
@@ -2070,6 +2076,56 @@ button {
   letter-spacing: -0.02em;
   line-height: var(--leading-tight);
   overflow-wrap: anywhere;
+}
+
+/* The exercise on one large post-it (docs/plans/warmer-look.md): the name,
+   the format pill, the dots, the large number and the weight. Inside it the
+   colour tokens are pointed at the paper, so every control keeps its own
+   rules and simply sits on the note. The weight is under a dashed line. */
+.ex-sheet.postit {
+  --tilt: -0.8deg;
+  --ink: var(--paper-ink);
+  --muted: var(--paper-tag);
+  --edge: color-mix(in srgb, var(--paper-ink) 35%, var(--paper));
+  --line: color-mix(in srgb, var(--paper-ink) 22%, var(--paper));
+  --surface: var(--on-paper);
+  --surface-2: color-mix(in srgb, var(--paper-ink) 10%, var(--paper));
+  --shadow: none;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-5) var(--sp-4);
+  border-radius: 3px 3px 22px 3px;
+}
+
+.ex-sheet .ex-values {
+  margin-block: 0;
+}
+
+.ex-sheet .ex-values > * + * {
+  justify-content: center;
+  width: 100%;
+  padding-top: var(--sp-3);
+  border-top: 1.5px dashed var(--line);
+}
+
+.ex-sheet .hero-pm {
+  border: 2px solid var(--edge);
+}
+
+.ex-sheet .all-done {
+  background: none;
+  padding-block: var(--sp-4);
+}
+
+/* Log (and the other main buttons under the note) stay ink, with a darker
+   bottom edge so they look pressable, as on the canvas. */
+.ex-log + .s-foot .btn.primary {
+  margin-bottom: 4px;
+  box-shadow: 0 4px 0 var(--press-edge);
+}
+
+.ex-log + .s-foot .btn.primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--press-edge);
 }
 
 /* The sets as dots: each dot a 32 × 44 button, so a finger can pick one. */

@@ -417,7 +417,9 @@ pass and the build is clean. Not on the phone.
   picker showing the six papers. **Step 3 built**: Today's cards are post-its
   (tag, name, one line, the mark; the next one taped). **Step 4 built**: Week
   on a ruled sheet with small post-its; Plan's pieces are small post-its.
-  **Next:** step 5, the exercise screen.
+  **Step 5 built**: the exercise screen's name, sets, number and weight on
+  one large taped post-it; Log ink with a pressed edge. **Next:** step 6, the
+  sweep.
 
 - **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
   3 December 2026; the owner answered all three design questions). Ladder
