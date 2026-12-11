@@ -8,7 +8,7 @@
    visual tidy-up. This file is imported before styles.css (src/main.tsx). */
 
 :root {
-  /* Type. The phone's own font (set on body in styles.css).
+  /* Type. Nunito, bundled with the app (set on body in styles.css).
      Each size has one weight it is normally used at, noted beside it. */
   --text-display: 34px; /* 700: the one thing on a doing screen (Today's day, the exercise name) */
   --text-title: 28px; /* 700: tab titles (Plan, Timer, Review, Library) and Week */

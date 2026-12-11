@@ -35,3 +35,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Nunito (the app's font)
+
+The app's text is set in [Nunito](https://github.com/googlefonts/nunito),
+installed as the npm package `@fontsource-variable/nunito` and bundled into
+the build, so it works offline and nothing is fetched from Google when the
+app runs.
+
+Copyright 2014 The Nunito Project Authors. Nunito is released under the SIL
+Open Font Licence, version 1.1 (https://openfontlicense.org). The full text
+is in `node_modules/@fontsource-variable/nunito/LICENSE`.

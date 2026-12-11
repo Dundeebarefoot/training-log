@@ -4,6 +4,8 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App';
 import { db } from './db/schema';
 import { importBackup } from './db/backup';
+// Nunito, the app's font, bundled (SIL Open Font Licence) so it works offline.
+import '@fontsource-variable/nunito/wght.css';
 import './styles.css';
 
 registerSW({ immediate: true });

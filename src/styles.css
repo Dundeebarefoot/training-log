@@ -3,28 +3,31 @@
 
 /* ── Colours ──────────────────────────────────────────────
    Every colour in this file comes from one of these tokens; rules never use
-   a hex value of their own. The accent is ink: selected chips, today's date
-   and primary buttons are ink (white on dark in dark mode), and the space
-   colours do the rest. Text keeps a contrast of at least 4.5 : 1. */
+   a hex value of their own. Warm paper and ink (docs/plans/warmer-look.md):
+   the ground is paper, cards a lighter sheet on it, text a soft black. The
+   accent is ink: selected chips, today's date and primary buttons are ink
+   (paper on dark in dark mode), and the space colours do the rest. Text
+   keeps a contrast of at least 4.5 : 1 (measured; --faint is not for
+   reading). */
 :root {
-  --bg: #f4f5f7; /* the ground behind everything */
-  --surface: #ffffff; /* cards and sheets */
-  --surface-2: #eceef2; /* quiet fills: inputs, chips, rest panels */
-  --ink: #14171c;
-  --muted: #5e6573;
-  --faint: #8a919c; /* chevrons, handles, placeholders: not for reading */
-  --line: #e2e5ea;
-  --edge: #b4bac4;
+  --bg: #f6f1e7; /* the ground behind everything: paper */
+  --surface: #fffdf7; /* cards and sheets: a lighter sheet */
+  --surface-2: #efe8da; /* quiet fills: inputs, chips, rest panels */
+  --ink: #26231d;
+  --muted: #6b6455;
+  --faint: #8a8270; /* chevrons, handles, placeholders: not for reading */
+  --line: #e8e1d3;
+  --edge: #cfc6b3;
   /* The ready stopwatch on the Timer tab: a dark panel in both modes. */
-  --panel: #14171c;
-  --on-panel: #ffffff;
-  --panel-muted: #a9afba;
+  --panel: #26231d;
+  --on-panel: #fffdf7;
+  --panel-muted: #b8af9d;
   --accent: var(--ink);
   --accent-text: var(--ink);
-  --accent-ink: #ffffff; /* text on an accent fill */
-  --ok: #1f7a55; /* done */
-  --ok-ink: #1a6b4a; /* "done" as text */
-  --on-ok: #ffffff; /* a tick on a done fill */
+  --accent-ink: #fffdf7; /* text on an accent fill */
+  --ok: #2f6f5e; /* done */
+  --ok-ink: #2a6354; /* "done" as text */
+  --on-ok: #fffdf7; /* a tick on a done fill */
   --warn: #a15f05;
   --warn-ink: #7c4a03; /* warnings as text */
   --danger: #b42318;
@@ -35,35 +38,43 @@
   --pass-ink: #111111;
   --pass-dark-bg: #000000;
   --pass-dark-ink: #ffffff;
+  /* The rest screen in a pocket: black, so an OLED screen is all but off. */
+  --pocket-bg: #000000;
+  --pocket-ink: #5e5e5e;
   /* A route drawn on a map picture. The pictures are light in both modes, so these stay fixed. */
   --route: #3456d1;
   --route-start: #1f7a55;
   --route-edge: #ffffff;
-  --shadow: 0 1px 2px rgba(20, 23, 28, 0.05);
+  /* Shadows and the dimmed page behind a sheet are a warm brown, not black.
+     Written as three numbers so rules can add their own strength:
+     rgb(var(--shade) / 0.2). */
+  --shade: 46 36 18;
+  --shadow: 0 1px 2px rgb(var(--shade) / 0.07);
   --nav-h: 60px;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f1114;
-    --surface: #1a1d22;
-    --surface-2: #24282f;
-    --ink: #f2f3f5;
-    --muted: #9aa1ad;
-    --faint: #6b7280;
-    --line: #2a2e35;
-    --edge: #4a505a;
-    --panel: #24282f;
-    --on-panel: #f2f3f5;
-    --panel-muted: #a9afba;
-    --accent-ink: #0f1114;
-    --ok: #4cb782;
-    --ok-ink: #6fd1a0;
-    --on-ok: #0f1114;
+    --bg: #14110d;
+    --surface: #1f1b16;
+    --surface-2: #2a251e;
+    --ink: #f3ede2;
+    --muted: #aba28f;
+    --faint: #7b7363;
+    --line: #302a22;
+    --edge: #564d40;
+    --panel: #2a251e;
+    --on-panel: #f3ede2;
+    --panel-muted: #b3aa97;
+    --accent-ink: #14110d;
+    --ok: #5cb594;
+    --ok-ink: #7fd0b0;
+    --on-ok: #14110d;
     --warn: #e3a23b;
     --warn-ink: #e3a23b;
     --danger: #f0806e;
+    --shade: 0 0 0;
     --shadow: none;
   }
 }
@@ -95,7 +106,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Nunito, bundled with the app (src/main.tsx), so nothing is fetched from Google. */
+  font-family: 'Nunito Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: var(--text-body);
   line-height: var(--leading-body);
   -webkit-text-size-adjust: 100%;
@@ -1527,7 +1539,7 @@ button {
   color: var(--bg);
   font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 6px 20px rgb(var(--shade) / 0.22);
 }
 
 /* ── Bottom nav ──────────────────────────────────────────── */
@@ -1581,7 +1593,7 @@ button {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.42);
+  background: rgb(var(--shade) / 0.42);
 }
 
 /* The sheet itself takes focus when it opens (for the keyboard); no ring round the whole panel. */
@@ -1619,7 +1631,7 @@ button {
   color: var(--bg);
   font-size: var(--text-small);
   font-weight: var(--weight-strong);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 6px 20px rgb(var(--shade) / 0.22);
 }
 
 .note.note-body {
@@ -2368,8 +2380,8 @@ button {
   gap: var(--sp-2);
   padding: var(--sp-4);
   border: 0;
-  background: #000;
-  color: #5e5e5e;
+  background: var(--pocket-bg);
+  color: var(--pocket-ink);
   font: inherit;
   cursor: pointer;
   animation: pocket-in 0.6s ease;
@@ -4232,7 +4244,7 @@ button {
     max-height: 85vh;
     padding-bottom: var(--sp-5);
     border-radius: var(--r-lg);
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 20px 60px rgb(var(--shade) / 0.3);
   }
 }
 
@@ -4362,7 +4374,7 @@ button {
   z-index: 12;
   width: 340px;
   border-left: 1px solid var(--line);
-  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.25);
+  box-shadow: -16px 0 40px rgb(var(--shade) / 0.25);
 }
 
 .ws-library {
@@ -4954,7 +4966,7 @@ button.today-rest {
 
 .reorder-row.moving {
   z-index: 2;
-  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 24px -8px rgb(var(--shade) / 0.35);
 }
 
 .reorder-row.drop-before::before,

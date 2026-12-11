@@ -410,8 +410,9 @@ pass and the build is clean. Not on the phone.
   planned 11 December 2026 from the approved design canvas). Warm paper
   instead of cool grey, Nunito bundled, and workouts as post-its in six
   fixed papers (Home sand as in Three Hats). Looks only, no database
-  change. Six steps; not started. **Next:** step 1, paper and ink, in a
-  fresh build session.
+  change. Six steps, on `further-development` (not published). **Step 1
+  built** 11 December: warm paper and ink tokens, light and dark, and Nunito
+  bundled; contrast measured on 14 screens. **Next:** step 2, the post-it.
 
 - **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
   3 December 2026; the owner answered all three design questions). Ladder

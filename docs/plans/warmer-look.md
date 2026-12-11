@@ -69,18 +69,28 @@ rather than going back to the old loose notes.
 
 ### 1. Paper and ink
 
-- [ ] `styles.css` `:root`, light and dark: ground `#f6f1e7`, surface
+- [x] `styles.css` `:root`, light and dark: ground `#f6f1e7`, surface
   `#fffdf7`, surface-2 `#efe8da`, line `#e8e1d3`, edge `#cfc6b3`, ink
   `#26231d`, muted `#6b6455`, faint `#8a8270`, done `#2f6f5e`; the hairline
   shadow tinted brown. Dark: warm equivalents of today's dark tokens.
-- [ ] Nunito bundled and set on `body`; weights 400, 600, 700 (the tokens'
+- [x] Nunito bundled and set on `body`; weights 400, 600, 700 (the tokens'
   three), 800 only if a title needs it.
-- [ ] `theme-color` in `index.html` and `background_color` / `theme_color`
+- [x] `theme-color` in `index.html` and `background_color` / `theme_color`
   in `vite.config.ts` follow the new grounds.
-- [ ] Any hex left in `styles.css` that is a cool grey becomes a token.
+- [x] Any hex left in `styles.css` that is a cool grey becomes a token.
 
 Done: no cool grey left on any screen, light or dark; every text at least
 4.5 : 1 (measured, as in the tidy-up); `npm test` and `npm run build` pass.
+
+**Built 11 December 2026.** Dark: ground `#14110d`, surface `#1f1b16`,
+surface-2 `#2a251e`, ink `#f3ede2`, muted `#aba28f`, line `#302a22`, edge
+`#564d40`. Light done-as-text `--ok-ink` `#2a6354`. Shadows, the sheet scrim
+and the pocket screen are tokens now (`--shade`, `--pocket-bg`). Nunito is
+`@fontsource-variable/nunito` (`wght.css`, credited in `THIRD_PARTY.md`),
+about 140 KB of fonts in the offline cache. Checked in the preview at 375 px,
+light and dark, on 14 screens with made-up data: no text under 4.5 : 1 and no
+cool grey left except the slate, cobalt and teal space colours themselves.
+371 tests and the build pass.
 
 ### 2. The post-it
 
