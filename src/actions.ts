@@ -26,7 +26,8 @@ export async function ensureSpace(): Promise<string> {
   return db.transaction('rw', db.spaces, async () => {
     const first = await db.spaces.orderBy('order').first();
     if (first) return first.id;
-    const home: Space = { id: uid(), name: 'Home', icon: 'home', color: SPACE_COLORS[0], order: 0 };
+    // Amber, whose post-it is sand: the same as Three Hats' Home (docs/plans/warmer-look.md).
+    const home: Space = { id: uid(), name: 'Home', icon: 'home', color: SPACE_COLORS[3], order: 0 };
     await db.spaces.add(home);
     return home.id;
   });

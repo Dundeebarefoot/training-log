@@ -412,7 +412,9 @@ pass and the build is clean. Not on the phone.
   fixed papers (Home sand as in Three Hats). Looks only, no database
   change. Six steps, on `further-development` (not published). **Step 1
   built** 11 December: warm paper and ink tokens, light and dark, and Nunito
-  bundled; contrast measured on 14 screens. **Next:** step 2, the post-it.
+  bundled; contrast measured on 14 screens. **Step 2 built**: `src/lib/paper.ts`
+  (`paperFor`, `tiltFor`, with tests), the `.postit` class, and Spaces' colour
+  picker showing the six papers. **Next:** step 3, Today.
 
 - **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
   3 December 2026; the owner answered all three design questions). Ladder

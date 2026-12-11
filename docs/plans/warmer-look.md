@@ -94,22 +94,36 @@ cool grey left except the slate, cobalt and teal space colours themselves.
 
 ### 2. The post-it
 
-- [ ] `src/lib/paper.ts`: `paperFor(stored)` (the table above, light and
+- [x] `src/lib/paper.ts`: `paperFor(stored)` (the table above, light and
   dark; an unknown colour gets the nearest paper) and `tiltFor(id)`. Tests
   beside it: every `SPACE_COLORS` entry and every old palette colour gives
   a paper; unknown and missing colours give one too; the tilt is steady
   and within ±0.6°.
-- [ ] One `.postit` class in `styles.css`: `--paper`, `--paper-ink`,
+- [x] One `.postit` class in `styles.css`: `--paper`, `--paper-ink`,
   `--paper-tag` set by the screen; corner `3px 3px var(--r-lg) 3px`; the
   two-layer soft shadow; `rotate(var(--tilt))`; the fixed anatomy (tag
   `--text-label`, title `--text-body` 700 or larger where the screen says,
   one line `--text-small`, meta row). A `.postit.done` (pen line, stamp)
   and an optional `.postit.taped`.
-- [ ] Spaces' colour picker shows the six papers (stores the strong
+- [x] Spaces' colour picker shows the six papers (stores the strong
   colour as now).
 
 Done: tests pass; the class is used by nothing yet but renders correctly
 on a scratch page in the preview.
+
+**Built 11 December 2026.** `paperFor` returns the whole paper (light and
+dark); `paperStyle` turns it into the six custom properties a `.postit`
+reads (`--paper-l`, `--paper-d` and their inks), and the stylesheet picks
+the mode. Small decisions: a missing, unreadable or grey colour gets
+**yellow**, the classic post-it (as slate does); an unknown colour gets the
+paper nearest round the colour wheel. Dark papers: sand `#3a2f22`, yellow
+`#3a3520`, blue `#1f2e3d`, green `#1f3326`, pink `#3d2326`, lilac `#2f2740`,
+each with light ink; every ink and tag ink at least 5.1 : 1 on its fill. The
+stamp is done green (`--ok-ink`) on every paper. Spaces' picker is six small
+named notes with the space colour as a dot. A fresh install's Home space is
+now amber, so it starts on sand (stored data unchanged). Checked on a scratch
+page in the preview at 375 px, light and dark (tilts, taped, done), and the
+picker; 382 tests and the build pass.
 
 ### 3. Today
 

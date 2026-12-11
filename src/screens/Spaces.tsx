@@ -8,6 +8,7 @@ import { SPACE_ICON_OPTIONS, SpaceIcon } from '../icons';
 import { Field, Icon, IconPicker, MultiChips, SectionTitle, Sheet } from '../ui';
 import { EQUIPMENT, equipmentLabel, knownEquipment, type EquipmentKey } from '../lib/equipment';
 import { displayColour } from '../lib/colours';
+import { PAPERS, paperFor, paperStyle } from '../lib/paper';
 
 const KIT = EQUIPMENT.map((e) => e.key);
 
@@ -64,16 +65,20 @@ export function SpaceForm({ space, onClose }: { space?: Space; onClose: () => vo
       </div>
       <div className="field">
         <span>Colour</span>
-        <div className="swatches">
-          {SPACE_COLORS.map((c) => (
+        {/* The six post-it papers. The space stores the paper's strong colour, as before. */}
+        <div className="papers" role="group" aria-label="Colour">
+          {PAPERS.map((p) => (
             <button
-              key={c}
+              key={p.key}
               type="button"
-              aria-label={`Colour ${c}`}
-              className={`swatch${c === color ? ' on' : ''}`}
-              style={{ ['--c' as string]: c }}
-              onClick={() => setColor(c)}
-            />
+              aria-pressed={paperFor(color).key === p.key}
+              className={`paper-pick${paperFor(color).key === p.key ? ' on' : ''}`}
+              style={{ ['--c' as string]: p.strong }}
+              onClick={() => setColor(p.strong)}
+            >
+              <span className="postit" style={paperStyle(p.strong)} aria-hidden="true" />
+              {p.name}
+            </button>
           ))}
         </div>
       </div>

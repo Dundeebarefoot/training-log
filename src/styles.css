@@ -50,6 +50,10 @@
      rgb(var(--shade) / 0.2). */
   --shade: 46 36 18;
   --shadow: 0 1px 2px rgb(var(--shade) / 0.07);
+  /* A post-it: a close shadow where it touches, and a soft one where it lifts. */
+  --postit-shadow: 0 1px 2px rgb(var(--shade) / 0.13), 0 8px 16px rgb(var(--shade) / 0.1);
+  /* Tape holding a post-it: half see-through. */
+  --tape: rgb(255 255 255 / 0.55);
   --nav-h: 60px;
   color-scheme: light dark;
 }
@@ -76,6 +80,8 @@
     --danger: #f0806e;
     --shade: 0 0 0;
     --shadow: none;
+    --postit-shadow: 0 1px 2px rgb(var(--shade) / 0.4), 0 8px 16px rgb(var(--shade) / 0.3);
+    --tape: rgb(255 255 255 / 0.14);
   }
 }
 
@@ -407,6 +413,112 @@ button {
   color: var(--warn-ink);
 }
 
+/* ── Post-it ─────────────────────────────────────────────────
+   A workout as a note stuck on the page (docs/plans/warmer-look.md). The
+   screen sets the paper with paperStyle() (src/lib/paper.ts): both modes'
+   fill, ink and tag ink, as --paper-l / --paper-d and so on; this picks the
+   mode. It also sets --tilt, from tiltFor(id).
+   Fixed anatomy, always in this order: .postit-tag (space · kind),
+   .postit-title, .postit-line (one line), .postit-meta (a row along the
+   bottom). .postit.done draws a pen line through the title and shows a
+   .postit-stamp; .postit.taped adds a strip of tape at the top. */
+.postit {
+  --paper: var(--paper-l, var(--surface));
+  --paper-ink: var(--paper-ink-l, var(--ink));
+  --paper-tag: var(--paper-tag-l, var(--muted));
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  border: 0;
+  /* Square at the top, where it is stuck; the bottom right corner curls. */
+  border-radius: 3px 3px var(--r-lg) 3px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  box-shadow: var(--postit-shadow);
+  transform: rotate(var(--tilt, 0deg));
+  text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+  .postit {
+    --paper: var(--paper-d, var(--surface));
+    --paper-ink: var(--paper-ink-d, var(--ink));
+    --paper-tag: var(--paper-tag-d, var(--muted));
+  }
+}
+
+.postit-tag {
+  font-size: var(--text-label);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  color: var(--paper-tag);
+}
+
+.postit-title {
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+.postit-line {
+  font-size: var(--text-small);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.postit-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-top: var(--sp-1);
+  font-size: var(--text-small);
+  color: var(--paper-tag);
+}
+
+/* Done: a pen line through the title, and a tick stamped on, a little crooked. */
+.postit.done .postit-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: color-mix(in srgb, var(--paper-ink) 45%, transparent);
+}
+
+.postit-stamp {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  flex: none;
+  border: 2.5px solid var(--ok-ink);
+  border-radius: 50%;
+  color: var(--ok-ink);
+  transform: rotate(-8deg);
+}
+
+.postit-stamp .ico {
+  width: 22px;
+  height: 22px;
+}
+
+/* A strip of tape across the top: the next one to do. */
+.postit.taped::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 64px;
+  height: 18px;
+  margin-left: -32px;
+  background: var(--tape);
+  box-shadow: 0 1px 1px rgb(var(--shade) / 0.06);
+  transform: rotate(2deg);
+  pointer-events: none;
+}
+
 /* ── Rows ────────────────────────────────────────────────────
    A row inside a flush card: the same measurements as a list card's row. */
 .row {
@@ -676,21 +788,52 @@ button {
   color: var(--bg);
 }
 
-.swatches {
-  display: flex;
-  gap: 10px;
+/* Spaces' colour picker: the six post-it papers, each a small note with its
+   space colour as a dot (the colour icons and rings use), named underneath. */
+.papers {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--sp-2);
 }
 
-.swatch {
-  width: 34px;
-  height: 34px;
+.paper-pick {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+}
+
+.paper-pick .postit {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 52px;
+  aspect-ratio: 1;
+  padding: 0;
+  border-radius: 2px 2px var(--r-sm) 2px;
+  outline: 3px solid transparent;
+  outline-offset: 2px;
+}
+
+.paper-pick .postit::after {
+  content: '';
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  border: 3px solid transparent;
   background: var(--c);
 }
 
-.swatch.on {
-  border-color: var(--ink);
+.paper-pick.on {
+  color: var(--ink);
+}
+
+.paper-pick.on .postit {
+  outline-color: var(--ink);
 }
 
 /* ── Badges ──────────────────────────────────────────────── */
