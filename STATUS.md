@@ -5,7 +5,17 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Ladder straight through (published 3 December 2026 with the owner's
+1. **Warmer look: paper and post-its (built 11 December 2026 on
+   `further-development`, not published; ask to publish it, then reopen the
+   app once).** A few minutes:
+   - Open Today. Does it feel warmer, and do the notes look stuck on rather
+     than drawn?
+   - Is your Home space sand, like Three Hats? If not, pick Sand in the
+     space's colour (Plan, the space's "⋯", the pencil).
+   - Do a whole exercise. Is the big note calm enough, or is the tilt
+     distracting while you are tired?
+   - Switch the phone to dark mode. Still warm, still readable?
+2. **Ladder straight through (published 3 December 2026 with the owner's
    say-so, `bcd9073`; the run passed and the live site carries it; reopen
    the app once, Settings should end "· bcd9073").** A few minutes:
    - On a one-arm exercise, pill → Ladder, High 5, Each side, Straight
@@ -16,7 +26,7 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    - Does History read "Ladder 5→1 each side · 12 kg × 30, 26" (your
      weight)?
    - An exercise you logged as a ladder before: still rung by rung?
-2. **Try a ladder from the pill (published 2 December 2026 with the
+3. **Try a ladder from the pill (published 2 December 2026 with the
    owner's say-so, `a19c0b5`; the run passed and the live site carries it;
    reopen the app once, Settings should end "· a19c0b5").** A few minutes:
    - On a one-arm exercise, tap the line under the name, choose Ladder,
@@ -28,7 +38,7 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
      it still Sets?
    - Change sets and rest from the pill on a plain exercise. Missed
      having them under ⓘ?
-3. **Try an EMOM from the pill (published 3 December 2026 with the
+4. **Try an EMOM from the pill (published 3 December 2026 with the
    owner's say-so, `c9017dd`; the run passed and the live site carries it;
    reopen the app once, Settings should end "· c9017dd").** A few minutes:
    - On swings, tap the line under the name, choose EMOM, set Rounds 3
@@ -37,7 +47,7 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    - Lock the phone through round 2, unlock after: are all rounds there?
    - Tap a round's dot afterwards and change its reps.
    - The complex with its old EMOM timer: does it open on EMOM by itself?
-4. **Try an AMRAP (published 3 December 2026 with the owner's say-so,
+5. **Try an AMRAP (published 3 December 2026 with the owner's say-so,
    `4965c22`; the run passed and the live site carries it; reopen the app
    once, Settings should end "· 4965c22").**
    A few minutes:
@@ -48,7 +58,7 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    - When it finishes: correct the total, Log it. Then "Correct the total"
      once more. Does it read right?
    - Start another and End early: are the reps tapped still there?
-5. **Formats in Edit routine and History (published 3 December 2026
+6. **Formats in Edit routine and History (published 3 December 2026
    with the owner's say-so, `56855ce`; the run passed and the live site
    carries it; reopen the app once, Settings should end "· 56855ce").** A few minutes:
    - In Edit routine, open an exercise you set up as a ladder before: does
@@ -57,20 +67,20 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
      exercise screen, the pill say the same?
    - After logging it, does the exercise's History read "EMOM · …" and the
      ladder "12 kg × 5-4-3-2-1 each side"?
-6. **Design review step 4, Week and Plan (published 3 December 2026 with
+7. **Design review step 4, Week and Plan (published 3 December 2026 with
    the owner's say-so, `eca1481`; the run passed and the live site carries
    it; reopen the app once, Settings should end "· eca1481").** A
    minute: Week's Rest days are grey strips and each day's label sits on
    the middle of its row; on Plan, Programmes has its own heading under
    the spaces; an exercise needing kit the space lacks shows a tinted
    warning box in Edit routine. Does any of it look off?
-7. **Design review step 5, Timer, Review, Library, Settings (published 3
+8. **Design review step 5, Timer, Review, Library, Settings (published 3
    December 2026 with the owner's say-so, `8f6be49`; the run passed and the
    live site carries it; reopen the app once, Settings should end
    "· 8f6be49").** A minute: Timer's New tiles are two to a row and
    "Countdown" fits; Review shows no "–" tiles; Library's empty sections
    are grey notes; Settings' fields look the same as elsewhere.
-8. **Design review step 6, the sweep (published 3 December 2026 with the
+9. **Design review step 6, the sweep (published 3 December 2026 with the
    owner's say-so, `d68ec18`; the run passed and the live site carries it;
    reopen the app once, Settings should end "· d68ec18").** A
    few minutes, any screens: everything should look much as before, with
@@ -78,7 +88,7 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    and older screens (Calendar, a programme, Passes, Edit routine, a
    running timer) now matching the rest. Does anything look cramped,
    too big, or out of line?
-9. **Design review step 3, the doing screens (published; reopen the app
+10. **Design review step 3, the doing screens (published; reopen the app
    once, Settings should end "· 7bf3717").** A whole
    session: Today's card (start one, come back: ringed play button and
    "In progress"); the routine list and its "⋯"; on the exercise screen,
@@ -86,7 +96,7 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    weight with the small ones, and find Sets, Rest, the note and Last time
    under ⓘ. Does anything you need feel too far away? This unblocks
    `exercise-methods.md`'s screen step.
-10. **New rest alarm and the pocket screen (`rest-timer.md` steps 2 and
+11. **New rest alarm and the pocket screen (`rest-timer.md` steps 2 and
    3; published 3 December 2026 with the owner's say-so, `5ba7ef8`; the
    run passed and the live site carries it; reopen the app once, Settings
    should end "· 5ba7ef8").** A few sets with music on:
@@ -99,19 +109,19 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
      seconds, does a stray touch only light it, and does it come back for
      the next set when the alarm goes?
    - With the voice on in a Timer tab interval timer: heard more often?
-11. **One-exercise sessions and the weight (published; reopen the app
+12. **One-exercise sessions and the weight (published; reopen the app
    once, Settings should end "· 0f078d7").** Today's
    card for a single exercise (or a one-exercise routine) opens the
    exercise itself; "Finish exercise" finishes the session and ticks the
    card. Change a set's weight, go back and in again: it stays. Log a set
    at a new weight: the next set offers that weight.
-12. **Routine changed by the day** (published): checklist under Next.
-13. **Version line and no quick session** (published): Settings ends with
+13. **Routine changed by the day** (published): checklist under Next.
+14. **Version line and no quick session** (published): Settings ends with
    the version; Today's "+" opens on Single exercise; an old quick session
    still opens from History.
-14. **Design review step 1** (published): Settings, the big titles, cards in
+15. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
-15. **Choosing, body weight and going back (published 3 December 2026
+16. **Choosing, body weight and going back (published 3 December 2026
    with the owner's say-so, `a6d6674`; the run passed and the live site
    carries it; reopen the app once, Settings should end "· a6d6674").**
    - Today's "+": a space, then its routine. Quicker than the long list?
@@ -407,19 +417,14 @@ pass and the build is clean. Not on the phone.
 ## Next
 
 - **Warmer look: paper and post-its** (`docs/plans/warmer-look.md`,
-  planned 11 December 2026 from the approved design canvas). Warm paper
-  instead of cool grey, Nunito bundled, and workouts as post-its in six
-  fixed papers (Home sand as in Three Hats). Looks only, no database
-  change. Six steps, on `further-development` (not published). **Step 1
-  built** 11 December: warm paper and ink tokens, light and dark, and Nunito
-  bundled; contrast measured on 14 screens. **Step 2 built**: `src/lib/paper.ts`
-  (`paperFor`, `tiltFor`, with tests), the `.postit` class, and Spaces' colour
-  picker showing the six papers. **Step 3 built**: Today's cards are post-its
-  (tag, name, one line, the mark; the next one taped). **Step 4 built**: Week
-  on a ruled sheet with small post-its; Plan's pieces are small post-its.
-  **Step 5 built**: the exercise screen's name, sets, number and weight on
-  one large taped post-it; Log ink with a pressed edge. **Next:** step 6, the
-  sweep.
+  planned 11 December 2026 from the approved design canvas). **All six steps
+  built** 11 December on `further-development` (not published): warm paper
+  and ink with Nunito bundled; `src/lib/paper.ts` maps each space to one of
+  six post-it papers (Home sand, as in Three Hats); Today's cards, Week, Plan's
+  pieces and the exercise screen are post-its; every other screen is on
+  paper. Looks only, no database version. Contrast measured on 20 screens,
+  light and dark; 386 tests and the build pass. **Next:** the owner tries
+  phone item 1, then says whether to publish.
 
 - **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
   3 December 2026; the owner answered all three design questions). Ladder

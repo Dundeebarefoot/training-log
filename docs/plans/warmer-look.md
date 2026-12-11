@@ -197,12 +197,21 @@ under 4.5 : 1.
 
 ### 6. Sweep
 
-- [ ] Timer, Review, Library, Settings, History, Calendar, sheets and
+- [x] Timer, Review, Library, Settings, History, Calendar, sheets and
   dialogs on paper; the Timer's dark panel kept, warmed.
-- [ ] Contrast measured on every screen, light and dark.
+- [x] Contrast measured on every screen, light and dark.
 
 Done: full `npm test` and `npm run build`; the owner's phone checklist
 below.
+
+**Built 11 December 2026.** Nothing more to change: every screen draws its
+colours from the tokens step 1 warmed, so Timer, Review, Library, Settings,
+History, Calendar, sheets and dialogs were already on paper, and the
+Timer's dark panel is the warm ink. Only the pass barcode stays black on
+white, on purpose. Contrast measured on 20 screens with made-up data, light
+and dark (every page checked to have rendered), plus Today's "+" sheet and
+a delete confirm: no text under 4.5 : 1. Full suite (386 tests, 33 files)
+and the build pass. Not published; not yet on the phone.
 
 ## How it's checked
 
