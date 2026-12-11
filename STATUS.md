@@ -1,6 +1,6 @@
 # Status
 
-Last updated 3 December 2026. Work happens on `further-development`;
+Last updated 11 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
@@ -405,6 +405,13 @@ pass and the build is clean. Not on the phone.
   routes while a second device is still syncing its sessions in.
 
 ## Next
+
+- **Warmer look: paper and post-its** (`docs/plans/warmer-look.md`,
+  planned 11 December 2026 from the approved design canvas). Warm paper
+  instead of cool grey, Nunito bundled, and workouts as post-its in six
+  fixed papers (Home sand as in Three Hats). Looks only, no database
+  change. Six steps; not started. **Next:** step 1, paper and ink, in a
+  fresh build session.
 
 - **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
   3 December 2026; the owner answered all three design questions). Ladder
