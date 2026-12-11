@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Exercise, type Routine, type Space } from '../db/schema';
+import { db, type Exercise, type Routine, type RoutineItem, type Space } from '../db/schema';
 import type { WeekCell } from '../db/queries';
 import { dayMonth, parseIso, weekRangeLabel, weekStart, weekdayIndex, weekdayLong } from '../lib/dates';
 import { activityLabel, activityOf, knownActivity, type ActivityKey as Activity } from '../lib/activities';
-import { oneOffs, sessionPath, todaysCells, weekStrip, type StripDay } from '../lib/today';
+import { cardLine, nextUpIndex, oneOffs, sessionPath, todaysCells, weekStrip, type StripDay } from '../lib/today';
 import { routinesBySpace } from '../lib/routinesBySpace';
 import { startWorkout } from '../actions';
 import { useToday } from '../useToday';
@@ -13,6 +13,7 @@ import { useTrack } from '../trackContext';
 import { ActivityIcon } from '../icons';
 import { Icon, Sheet, useBusy } from '../ui';
 import { displayColour } from '../lib/colours';
+import { paperStyle, tiltFor } from '../lib/paper';
 import { ExercisePicker } from './RoutineEdit';
 import { RoutinesBySpace } from './RoutinesBySpace';
 import { useWide } from '../useWide';
@@ -151,12 +152,13 @@ function WeekStrip({ days, today, spaceById }: { days: StripDay[]; today: string
 }
 
 /**
- * What sits on the right of a card: a play button, a tick, or a dash (skipped). In progress keeps
- * the play button with a ring round it in the space's colour (design review, question 4).
+ * What sits on the right of a card: a play button, or a stamp (a tick when done, a dash when
+ * skipped). In progress keeps the play button with a ring round it in the space's colour (design
+ * review, question 4).
  */
 function CardMark({ state }: { state: WeekCell['state'] }) {
-  if (state === 'done') return <span className="tc-mark done">{Icon.check}</span>;
-  if (state === 'skipped') return <span className="tc-mark skipped">{Icon.dash}</span>;
+  if (state === 'done') return <span className="postit-stamp">{Icon.check}</span>;
+  if (state === 'skipped') return <span className="postit-stamp skipped">{Icon.dash}</span>;
   return <span className={`tc-mark play${state === 'resume' ? ' resume' : ''}`}>{Icon.play}</span>;
 }
 
@@ -191,29 +193,38 @@ export default function Today() {
   // A fresh install: nothing planned and nothing ever logged.
   const firstRun = !routines.length && !workouts.length;
 
-  /** One card: the icon in a tinted square, the name, and its mark on the right. `go` replaces the link. */
+  // The next one to do is taped on: the session already going, else the first not started.
+  const taped = nextUpIndex([...cells.map((c) => c.state), ...extras.map((w) => (w.status === 'done' ? 'done' : 'resume'))]);
+
+  /**
+   * One card, a post-it in its space's paper (docs/plans/warmer-look.md): the space and kind as
+   * its tag, the name, one line, and its mark on the right. Done and skipped have the name crossed
+   * through. `go` replaces the link.
+   */
   const card = (
     key: string,
     to: string,
     name: string,
     a: Activity,
     state: WeekCell['state'],
-    color: string | undefined,
+    space: Space | undefined,
+    items: RoutineItem[],
+    isTaped: boolean,
     label: string,
     go?: () => void,
   ) => (
     <Link
       key={key}
       to={to}
-      className={`today-card ${state}`}
-      style={{ ['--space' as string]: displayColour(color) }}
+      className={`today-card postit ${state}${state === 'done' || state === 'skipped' ? ' done' : ''}${isTaped ? ' taped' : ''}`}
+      style={{ ...paperStyle(space?.color), ['--space' as string]: displayColour(space?.color), ['--tilt' as string]: `${tiltFor(key)}deg` }}
       aria-label={label}
       onClick={go && ((e) => (e.preventDefault(), go()))}
     >
-      <span className="tc-ico">{ActivityIcon[a]}</span>
       <span className="tc-text">
-        <b>{name}</b>
-        {state === 'resume' && <small>In progress</small>}
+        <span className="postit-tag">{space ? `${space.name} · ${activityLabel(a)}` : activityLabel(a)}</span>
+        <b className="postit-title">{name}</b>
+        <span className="postit-line">{cardLine(items, state)}</span>
       </span>
       <CardMark state={state} />
     </Link>
@@ -236,7 +247,7 @@ export default function Today() {
         <WeekStrip days={strip} today={today} spaceById={spaceById} />
 
         <div className="today-cards">
-          {cells.map((c) => {
+          {cells.map((c, i) => {
             const space = spaceById.get(c.routine.spaceId);
             const a = activityOf(undefined, c.routine, { space: space?.name });
             // A session already going opens like a one-off; a one-exercise routine not started yet
@@ -251,16 +262,27 @@ export default function Today() {
                       if (w) nav(sessionPath(w));
                     })
                 : undefined;
-            return card(c.routine.id, to, c.routine.name, a, c.state, space?.color, `${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`, startSole);
+            return card(
+              c.routine.id,
+              to,
+              c.routine.name,
+              a,
+              c.state,
+              space,
+              c.workout?.items ?? c.routine.items,
+              i === taped,
+              `${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`,
+              startSole,
+            );
           })}
 
           {/* Today's one-offs look the same; a run still being recorded opens its recording. */}
-          {extras.map((w) => {
+          {extras.map((w, i) => {
             const space = spaceById.get(w.spaceId);
             const a = knownActivity(w.activity) ?? activityOf({ title: w.title }, routineById.get(w.routineId ?? ''), { space: space?.name });
             const state = w.status === 'done' ? 'done' : 'resume';
             const to = recording?.workoutId === w.id ? `/track/${w.id}` : sessionPath(w);
-            return card(w.id, to, w.title, a, state, space?.color, `One-off: ${w.title}, ${activityLabel(a)}${STATE_WORD[state]}`);
+            return card(w.id, to, w.title, a, state, space, w.items, cells.length + i === taped, `One-off: ${w.title}, ${activityLabel(a)}${STATE_WORD[state]}`);
           })}
 
           {/* On a fresh install the rest panel offers the first session instead. */}

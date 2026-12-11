@@ -4817,6 +4817,7 @@ button {
   grid-template-columns: repeat(7, minmax(0, 1fr));
   margin-bottom: var(--sp-3); /* with the page's own gap, a section's 24 px above the cards */
   padding: var(--sp-3) var(--sp-2);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
@@ -4882,45 +4883,26 @@ button {
   background: var(--tone, var(--muted));
 }
 
-/* The cards: icon in a tinted square, the name, and its mark on the right. */
+/* The cards: a post-it each (.postit), the words on the left and the mark
+   on the right. Notes sit a little further apart than cards, so their tilts
+   and shadows don't touch. */
 .today-cards {
   display: grid;
-  gap: var(--sp-3);
+  gap: var(--sp-4);
 }
 
-.today-card {
-  display: flex;
+.today-card.postit {
+  flex-direction: row;
   align-items: center;
   gap: var(--sp-4);
   min-height: 96px;
-  padding: var(--sp-4);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--ink);
 }
 
-.today-card:active {
-  transform: scale(0.99);
+.today-card.postit:active {
+  transform: rotate(var(--tilt, 0deg)) scale(0.99);
 }
 
-.today-card .tc-ico {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  flex: none;
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
-  color: var(--tone, var(--accent));
-}
-
-.today-card .tc-ico .ico {
-  width: 32px;
-  height: 32px;
-}
-
-/* The name, and under it "In progress" while a session is going. */
+/* The tag, the name and one line. */
 .tc-text {
   display: grid;
   flex: 1;
@@ -4928,22 +4910,16 @@ button {
   gap: var(--sp-1);
 }
 
-.tc-text b {
+.tc-text .postit-tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tc-text .postit-title {
   font-size: var(--text-heading);
-  font-weight: var(--weight-strong);
   letter-spacing: -0.01em;
-  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
-}
-
-.tc-text small {
-  font-size: var(--text-small);
-  color: var(--muted);
-}
-
-.today-card.done .tc-text b,
-.today-card.skipped .tc-text b {
-  color: var(--muted);
 }
 
 .tc-mark {
@@ -4973,19 +4949,15 @@ button {
 }
 
 /* In progress: the same play button with a ring round it in the space's
-   colour, a little gap between (design question 4). */
+   colour, a little gap of paper between (design question 4). */
 .tc-mark.play.resume {
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--tone, var(--accent));
+  box-shadow: 0 0 0 3px var(--paper, var(--surface)), 0 0 0 5px var(--tone, var(--accent));
 }
 
-.tc-mark.done {
-  background: color-mix(in srgb, var(--ok) 14%, var(--surface));
-  color: var(--ok-ink);
-}
-
-.tc-mark.skipped {
-  background: var(--surface-2);
-  color: var(--muted);
+/* Skipped: a dash stamped in the note's own quiet ink, not done green. */
+.postit-stamp.skipped {
+  border-color: var(--paper-tag);
+  color: var(--paper-tag);
 }
 
 /* Nothing planned: one quiet grey panel. */

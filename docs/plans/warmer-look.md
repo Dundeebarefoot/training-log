@@ -127,12 +127,25 @@ picker; 382 tests and the build pass.
 
 ### 3. Today
 
-- [ ] Today's cards become post-its (taped for the next one to do); done
+- [x] Today's cards become post-its (taped for the next one to do); done
   and skipped use `.postit.done`; in progress keeps the ringed play button
   in the space's strong colour. The week strip and the "+" slot on paper.
 
 Done: checked in the preview at 375 px, light and dark, with a done, an in
 progress, a skipped and a programme-day card.
+
+**Built 11 December 2026.** Each card is a `.postit` in its space's paper:
+the tag is the space and kind ("Home · Strength"), then the name, then one
+line (`cardLine` in `src/lib/today.ts`: "3 exercises", a single's target
+such as "3 × 10" or "5 km", "In progress", "Skipped"), and the mark on the
+right. Small decisions, following the canvas: the activity icon square is
+gone (the tag names the kind); no "Last time" or minutes line (new data, not
+looks). Done has the pen line and a green tick stamp; skipped the pen line
+and a dash stamp in the note's own tag ink. The tape goes on the session
+already going, else the first not started (`nextUpIndex`). The week strip
+is a sheet with a hairline edge. Checked in the preview at 375 px, light
+and dark, with an open, an in-progress, a done, a skipped and a programme-day
+card; no text under 4.5 : 1; tapping a note still opens it.
 
 ### 4. Week and Plan
 

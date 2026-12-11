@@ -414,7 +414,9 @@ pass and the build is clean. Not on the phone.
   built** 11 December: warm paper and ink tokens, light and dark, and Nunito
   bundled; contrast measured on 14 screens. **Step 2 built**: `src/lib/paper.ts`
   (`paperFor`, `tiltFor`, with tests), the `.postit` class, and Spaces' colour
-  picker showing the six papers. **Next:** step 3, Today.
+  picker showing the six papers. **Step 3 built**: Today's cards are post-its
+  (tag, name, one line, the mark; the next one taped). **Next:** step 4, Week
+  and Plan.
 
 - **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
   3 December 2026; the owner answered all three design questions). Ladder

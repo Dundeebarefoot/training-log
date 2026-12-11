@@ -1,6 +1,7 @@
-import type { Routine, Workout } from '../db/schema';
+import type { Routine, RoutineItem, Workout } from '../db/schema';
 import { scheduleWeek, type CellState, type WeekCell } from '../db/queries';
 import { isoDate, weekDates, weekStart, weekdayIndex } from './dates';
+import { targetLine } from './prescription';
 
 /** One routine's dot on the week strip. Solid when `done`, a ring when not. */
 export interface StripDot {
@@ -131,4 +132,30 @@ export function watchDay(onDay: (iso: string) => void, env: DayWatchEnv = browse
  */
 export function sessionPath(w: Pick<Workout, 'id' | 'items'>): string {
   return w.items.length === 1 ? `/workout/${w.id}/exercise/${w.items[0].id}` : `/workout/${w.id}`;
+}
+
+/**
+ * The one line on a Today post-it, under the name: what the session is, or where it stands.
+ * In progress and skipped say so; otherwise a one-exercise session gives its target ("3 × 10")
+ * ("3 × 10", or "5 km" for one set) and a longer one its size ("4 exercises").
+ */
+export function cardLine(items: RoutineItem[], state: CellState): string {
+  if (state === 'resume') return 'In progress';
+  if (state === 'skipped') return 'Skipped';
+  if (items.length === 1) {
+    const [only] = items;
+    // One set of a distance or a time reads as just that: "5 km", not "1 × 5 km".
+    if (only.sets === 1 && only.reps && !only.eachSide && !only.method) return only.reps;
+    return targetLine(only) || '1 exercise';
+  }
+  return `${items.length} exercise${items.length === 1 ? '' : 's'}`;
+}
+
+/**
+ * Which of Today's cards is taped on, as the next one to do: the session already going, else the
+ * first not started. Done and skipped cards never are. Returns its index, or -1 for none.
+ */
+export function nextUpIndex(states: CellState[]): number {
+  const going = states.indexOf('resume');
+  return going >= 0 ? going : states.indexOf('open');
 }

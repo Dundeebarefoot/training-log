@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Routine, Workout } from '../db/schema';
-import { msToMidnight, oneOffs, sessionPath, todaysCells, watchDay, weekStrip, type DayWatchEnv } from './today';
+import { cardLine, msToMidnight, nextUpIndex, oneOffs, sessionPath, todaysCells, watchDay, weekStrip, type DayWatchEnv } from './today';
 
 // 28 November 2026 is a Saturday (weekday 5).
 const SAT = '2026-11-28';
@@ -245,5 +245,32 @@ describe('sessionPath', () => {
   it('shows the list for more than one exercise, or none', () => {
     expect(sessionPath({ id: 'w1', items: [item('a'), item('b')] })).toBe('/workout/w1');
     expect(sessionPath({ id: 'w1', items: [] })).toBe('/workout/w1');
+  });
+});
+
+describe("a Today post-it's line and tape", () => {
+  const item = (id: string, sets?: number, reps?: string) => ({ id, exerciseId: `e-${id}`, sets, reps });
+
+  it('says the size of a longer session', () => {
+    expect(cardLine([item('a'), item('b'), item('c')], 'open')).toBe('3 exercises');
+    expect(cardLine([item('a'), item('b')], 'done')).toBe('2 exercises');
+  });
+
+  it("gives a one-exercise session its target, or '1 exercise' with none", () => {
+    expect(cardLine([item('a', 3, '10')], 'open')).toBe('3 × 10');
+    expect(cardLine([item('a')], 'open')).toBe('1 exercise');
+    expect(cardLine([item('a', 1, '5 km')], 'done')).toBe('5 km');
+  });
+
+  it('says in progress and skipped in words', () => {
+    expect(cardLine([item('a'), item('b')], 'resume')).toBe('In progress');
+    expect(cardLine([item('a')], 'skipped')).toBe('Skipped');
+  });
+
+  it('tapes the session already going, else the first not started', () => {
+    expect(nextUpIndex(['done', 'open', 'resume', 'open'])).toBe(2);
+    expect(nextUpIndex(['done', 'skipped', 'open', 'open'])).toBe(2);
+    expect(nextUpIndex(['done', 'skipped'])).toBe(-1);
+    expect(nextUpIndex([])).toBe(-1);
   });
 });
