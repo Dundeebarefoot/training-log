@@ -415,8 +415,9 @@ pass and the build is clean. Not on the phone.
   bundled; contrast measured on 14 screens. **Step 2 built**: `src/lib/paper.ts`
   (`paperFor`, `tiltFor`, with tests), the `.postit` class, and Spaces' colour
   picker showing the six papers. **Step 3 built**: Today's cards are post-its
-  (tag, name, one line, the mark; the next one taped). **Next:** step 4, Week
-  and Plan.
+  (tag, name, one line, the mark; the next one taped). **Step 4 built**: Week
+  on a ruled sheet with small post-its; Plan's pieces are small post-its.
+  **Next:** step 5, the exercise screen.
 
 - **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
   3 December 2026; the owner answered all three design questions). Ladder

@@ -12,6 +12,7 @@ import { ActivityIcon, SpaceIcon } from '../icons';
 import { Icon, Note, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { SpaceForm, SpacesSection } from './Spaces';
 import { displayColour } from '../lib/colours';
+import { paperStyle, tiltFor } from '../lib/paper';
 import { ExercisePicker } from './RoutineEdit';
 import { RoutinesBySpace } from './RoutinesBySpace';
 
@@ -163,8 +164,8 @@ type Making = { kind: 'routine'; day?: number } | { kind: 'programme' } | { kind
  *  stays open after visiting a routine and coming back; it is forgotten when the app closes. */
 let lastOpen: string | undefined;
 
-/** The week as jigsaw pieces: a grey day label, then a tinted piece per routine, each with a
- *  round tab that plugs into the piece before it, then a dashed "+". An empty day is one wide "+". */
+/** The week as pieces: a grey day label, then a small post-it per routine in its space's paper
+ *  (docs/plans/warmer-look.md), then a dashed "+". An empty day is one wide "+". */
 function JigsawWeek({
   byDay,
   spaceById,
@@ -191,13 +192,16 @@ function JigsawWeek({
               <button
                 key={r.id}
                 type="button"
-                className="jig-piece"
-                style={{ ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
+                className="jig-piece paper"
+                style={{
+                  ...paperStyle(spaceById.get(r.spaceId)?.color),
+                  ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color),
+                  ['--tilt' as string]: `${tiltFor(`${day}${r.id}`)}deg`,
+                }}
                 aria-label={`${r.name} on ${DAYS[day]}, move`}
                 title={r.name}
                 onClick={() => onPiece(r.id, day)}
               >
-                <span className="jig-tab" aria-hidden="true" />
                 {icon(r)}
                 <span className="jig-name">{r.name}</span>
               </button>
@@ -503,8 +507,8 @@ export default function PlanScreen({
                 {list.map((r) => (
                   <button
                     key={r.id}
-                    className="plan-chip"
-                    style={{ ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
+                    className="plan-chip paper"
+                    style={{ ...paperStyle(spaceById.get(r.spaceId)?.color), ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
                     onClick={() => setOnDay({ routineId: r.id, day })}
                   >
                     {icon(r)}

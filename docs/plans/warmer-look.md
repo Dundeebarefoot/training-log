@@ -149,13 +149,29 @@ card; no text under 4.5 : 1; tapping a note still opens it.
 
 ### 4. Week and Plan
 
-- [ ] Week: the rows on a surface sheet with faint ruled lines and a thin
+- [x] Week: the rows on a surface sheet with faint ruled lines and a thin
   margin line; each day's pieces are small post-its; today's row lightly
   highlighted.
-- [ ] Plan: the routine pieces in each space become small post-its.
+- [x] Plan: the routine pieces in each space become small post-its.
 
 Done: checked in the preview at 375 px and the wide workspace at 1200 px,
 light and dark; reordering and dragging still work.
+
+**Built 11 December 2026.** Week is one sheet with hairlines between days,
+a thin margin line after the dates (`--margin-line`) and today's row in a
+light highlighter (`--today-row`). Each routine is a small post-it: the
+space as its tag, the name, and its mark (green tick, a dash in the note's
+tag ink, the in-progress dot); as on the canvas the activity icon went.
+"Rest" is written on the line in italic instead of a grey strip. On Plan the
+week's pieces are small leaning post-its (the jigsaw tabs went, as tabs on a
+post-it made no sense; small decision). "Routine pieces" was read as these
+pieces; the routines folded into spaces stay list rows. The wide Plan's
+chips take the paper colours only (`.paper`). Checked in the preview at
+375 px and 1200 px, light and dark: no text under 4.5 : 1; tapping a piece
+opens the move sheet; the wide table reorders with Alt + ↓ and back. A
+mouse drag in the wide table did not move a row in the preview tool (one
+jump, no moves between); the drag code is untouched and real mouse dragging
+was already listed as not verified.
 
 ### 5. The exercise screen
 

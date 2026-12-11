@@ -54,6 +54,9 @@
   --postit-shadow: 0 1px 2px rgb(var(--shade) / 0.13), 0 8px 16px rgb(var(--shade) / 0.1);
   /* Tape holding a post-it: half see-through. */
   --tape: rgb(255 255 255 / 0.55);
+  /* Week's ruled sheet: today's row lightly highlighted, and the margin line. */
+  --today-row: #fbf3dc;
+  --margin-line: #efc9bf;
   --nav-h: 60px;
   color-scheme: light dark;
 }
@@ -82,6 +85,8 @@
     --shadow: none;
     --postit-shadow: 0 1px 2px rgb(var(--shade) / 0.4), 0 8px 16px rgb(var(--shade) / 0.3);
     --tape: rgb(255 255 255 / 0.14);
+    --today-row: #29231a;
+    --margin-line: #4f2f29;
   }
 }
 
@@ -421,11 +426,17 @@ button {
    Fixed anatomy, always in this order: .postit-tag (space · kind),
    .postit-title, .postit-line (one line), .postit-meta (a row along the
    bottom). .postit.done draws a pen line through the title and shows a
-   .postit-stamp; .postit.taped adds a strip of tape at the top. */
-.postit {
+   .postit-stamp; .postit.taped adds a strip of tape at the top.
+   .paper picks the same colours for something that is not shaped as a
+   note (Plan's pieces and the wide Plan's chips). */
+.postit,
+.paper {
   --paper: var(--paper-l, var(--surface));
   --paper-ink: var(--paper-ink-l, var(--ink));
   --paper-tag: var(--paper-tag-l, var(--muted));
+}
+
+.postit {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -442,7 +453,8 @@ button {
 }
 
 @media (prefers-color-scheme: dark) {
-  .postit {
+  .postit,
+  .paper {
     --paper: var(--paper-d, var(--surface));
     --paper-ink: var(--paper-ink-d, var(--ink));
     --paper-tag: var(--paper-tag-d, var(--muted));
@@ -3110,6 +3122,17 @@ button {
   color: var(--tone-text, var(--accent-text));
 }
 
+/* In the space's post-it paper. */
+.plan-chip.paper {
+  border-color: transparent;
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+
+.plan-chip.paper .ico {
+  color: var(--paper-tag);
+}
+
 .plan-chip span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3126,9 +3149,8 @@ button {
 }
 
 /* ── Plan on the phone: the week as jigsaw pieces ───────────
-   Each day is a grey label piece, then a tinted piece per routine whose
-   round tab plugs into the piece before it, then a dashed "+". Pieces on
-   --r-md, the card on --r-lg (design review step 4). */
+   Each day is a grey label piece, then a small post-it per routine, then a
+   dashed "+" (warmer look; the jigsaw tabs went with the tinted pieces). */
 .jig-week {
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* rows never grow wider than the card */
@@ -3141,7 +3163,7 @@ button {
 
 .jig-day {
   display: flex;
-  gap: var(--sp-1);
+  gap: var(--sp-2);
   min-height: 48px;
 }
 
@@ -3150,7 +3172,7 @@ button {
   flex-wrap: wrap;
   flex: 1;
   min-width: 0;
-  gap: var(--sp-2) var(--sp-1);
+  gap: var(--sp-2);
 }
 
 .jig-label {
@@ -3165,9 +3187,9 @@ button {
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
 }
 
+/* A routine on a day: a small post-it in its space's paper, leaning a
+   little (docs/plans/warmer-look.md). */
 .jig-piece {
-  --tint: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
-  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-2);
@@ -3176,33 +3198,23 @@ button {
   min-height: 48px;
   padding: 0 var(--sp-2) 0 var(--sp-3);
   border: 0;
-  border-radius: var(--r-md);
-  background: var(--tint);
-  color: var(--ink);
+  border-radius: 2px 2px var(--r-md) 2px;
+  background: var(--paper);
+  box-shadow: var(--postit-shadow);
+  color: var(--paper-ink);
   text-align: left;
-}
-
-/* The tab: a small circle of the piece's tint over the edge of the piece before it. */
-.jig-tab {
-  position: absolute;
-  left: -9px;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  margin-top: -7px;
-  border-radius: 50%;
-  background: var(--tint);
+  transform: rotate(var(--tilt, 0deg));
 }
 
 .jig-piece:active {
-  --tint: color-mix(in srgb, var(--tone, var(--accent)) 22%, var(--surface));
+  transform: rotate(var(--tilt, 0deg)) scale(0.98);
 }
 
 .jig-piece .ico {
   width: 20px;
   height: 20px;
   flex: none;
-  color: var(--tone, var(--accent));
+  color: var(--paper-tag);
 }
 
 .jig-name {
@@ -3963,19 +3975,50 @@ button {
   color: var(--muted);
 }
 
+/* The week on a sheet of ruled paper: a hairline between days and a thin
+   margin line after the dates (docs/plans/warmer-look.md). */
 .week-rows {
+  position: relative;
   display: grid;
-  gap: var(--sp-2);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 
-/* A day: its short name and date on the left, its blocks (or "Rest") on the
+/* The margin line: down the sheet between the dates and the notes. */
+.week-rows::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--sp-2) + 48px + var(--sp-3) / 2);
+  z-index: 1;
+  width: 1.5px;
+  background: var(--margin-line);
+  pointer-events: none;
+}
+
+/* A day: its short name and date on the left, its notes (or "Rest") on the
    right. The label is centred on the row, so it lines up with the middle of
-   its block however tall the block grows. */
+   its notes however tall they grow. */
 .wk-row {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  gap: var(--sp-2);
+  gap: var(--sp-3);
   align-items: center;
+  min-height: 60px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
+}
+
+.wk-row + .wk-row {
+  border-top: 1px solid var(--line);
+}
+
+/* Today's row is lightly highlighted, like a line gone over in highlighter. */
+.wk-row.today {
+  background: var(--today-row);
 }
 
 .wk-date {
@@ -4016,16 +4059,14 @@ button {
   font-size: var(--text-small);
 }
 
-/* Nothing on: "Rest" as a note (information, not an action). */
+/* Nothing on: "Rest", quietly written on the line (information, not an action). */
 .wk-rest-line {
   display: flex;
   align-items: center;
-  gap: var(--sp-3);
-  min-height: var(--row-min);
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-md);
-  background: var(--surface-2);
+  gap: var(--sp-2);
+  padding-left: var(--sp-2);
   font-size: var(--text-small);
+  font-style: italic;
   color: var(--muted);
 }
 
@@ -4036,62 +4077,47 @@ button {
 
 .wk-blocks {
   display: grid;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
 }
 
 .wk-blocks.two {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-/* A routine: still to do, it is outlined in its space's colour; done, it is tinted and ticked;
-   skipped, a grey dashed outline. No tilt, no shadow. */
-.wk-block {
-  display: flex;
+/* A routine: a small post-it (.postit) with its space as the tag, the name,
+   and its mark on the right; done and skipped crossed through. */
+.wk-block.postit {
+  flex-direction: row;
   align-items: center;
-  gap: var(--sp-3);
-  min-height: 60px;
-  padding: var(--sp-2) var(--sp-4);
-  border: 1.5px solid var(--tone, var(--accent));
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.wk-blocks.two .wk-block {
   gap: var(--sp-2);
+  min-height: 52px;
   padding: var(--sp-2) var(--sp-3);
+  border-radius: 2px 2px var(--r-md) 2px;
 }
 
-.wk-block:active {
-  transform: scale(0.99);
+.wk-block.postit:active {
+  transform: rotate(var(--tilt, 0deg)) scale(0.99);
 }
 
-.wk-block .wb-ico {
+.wb-text {
   display: grid;
-  color: var(--tone, var(--accent));
-}
-
-.wk-block .wb-ico .ico {
-  width: 24px;
-  height: 24px;
-}
-
-.wk-blocks.two .wb-ico .ico {
-  width: 22px;
-  height: 22px;
-}
-
-.wk-block b {
   flex: 1;
   min-width: 0;
-  font-size: var(--text-body);
-  font-weight: var(--weight-strong);
+}
+
+.wb-text .postit-tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-text .postit-title {
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
 /* Half width: whole words wrap, and a long name stops at two lines (the full name is in its label). */
-.wk-blocks.two .wk-block b {
+.wk-blocks.two .wb-text .postit-title {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -4100,29 +4126,10 @@ button {
   font-size: var(--text-small);
 }
 
-.wk-block.done {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
-}
-
-.wk-block.skipped {
-  border: 1.5px dashed var(--edge);
-  background: none;
-  color: var(--muted);
-}
-
-.wk-block.skipped b {
-  font-weight: var(--weight-regular);
-}
-
-.wk-block.skipped .wb-ico {
-  color: var(--muted);
-}
-
 .wb-mark {
   display: grid;
   flex: none;
-  color: var(--muted);
+  color: var(--paper-tag);
 }
 
 .wb-mark .ico {

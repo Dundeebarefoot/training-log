@@ -9,6 +9,7 @@ import { useToday } from '../useToday';
 import { ActivityIcon } from '../icons';
 import { Icon } from '../ui';
 import { displayColour } from '../lib/colours';
+import { paperStyle, tiltFor } from '../lib/paper';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -25,7 +26,7 @@ const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done'
 /** What sits on the right of a block: a tick when done, a dash when skipped, the dot while in progress. */
 function BlockMark({ state }: { state: WeekCell['state'] }) {
   if (state === 'done') return <span className="wb-mark done">{Icon.check}</span>;
-  if (state === 'skipped') return <span className="wb-mark">{Icon.dash}</span>;
+  if (state === 'skipped') return <span className="wb-mark skipped">{Icon.dash}</span>;
   if (state === 'resume') return <span className="live" />;
   return null;
 }
@@ -112,16 +113,25 @@ export default function Week() {
                     {cells.map((c) => {
                       const space = spaceById.get(c.routine.spaceId);
                       const a = activityOf(undefined, c.routine, { space: space?.name });
+                      // A small post-it in its space's paper: the space as its tag, the name, and
+                      // its mark. Done and skipped are crossed through (docs/plans/warmer-look.md).
+                      const crossed = c.state === 'done' || c.state === 'skipped';
                       return (
                         <Link
                           key={c.routine.id}
                           to={`/day/${date}/${c.routine.id}`}
-                          className={`wk-block ${c.state}`}
-                          style={{ ['--space' as string]: displayColour(space?.color) }}
+                          className={`wk-block postit ${c.state}${crossed ? ' done' : ''}`}
+                          style={{
+                            ...paperStyle(space?.color),
+                            ['--space' as string]: displayColour(space?.color),
+                            ['--tilt' as string]: `${tiltFor(`${date}${c.routine.id}`)}deg`,
+                          }}
                           aria-label={`${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`}
                         >
-                          <span className="wb-ico">{ActivityIcon[a]}</span>
-                          <b>{c.routine.name}</b>
+                          <span className="wb-text">
+                            {space && <span className="postit-tag">{space.name}</span>}
+                            <b className="postit-title">{c.routine.name}</b>
+                          </span>
                           <BlockMark state={c.state} />
                         </Link>
                       );
