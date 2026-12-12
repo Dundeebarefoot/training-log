@@ -5,7 +5,9 @@ import {
   buildPhases,
   clock,
   describeSpec,
+  isOpenEnded,
   MODE_LABEL,
+  roundsDone,
   shortSpec,
   specSeconds,
   totalSeconds,
@@ -37,11 +39,14 @@ const KIND_WORD: Record<Phase['kind'], string> = {
   cooldown: 'Cool-down',
 };
 
-/** "Round 3 of 8", with the set when rounds repeat in sets. */
+/** "Round 3 of 8", with the set when rounds repeat in sets. An EMOM with no limit: "Round 7". */
 const whereIn = (p: Phase): string =>
-  [p.round && p.rounds ? `Round ${p.round} of ${p.rounds}` : '', p.set && p.sets ? `Set ${p.set} of ${p.sets}` : '']
+  [p.round ? (p.rounds ? `Round ${p.round} of ${p.rounds}` : `Round ${p.round}`) : '', p.set && p.sets ? `Set ${p.set} of ${p.sets}` : '']
     .filter(Boolean)
     .join(' · ');
+
+/** "1 round", "7 rounds". */
+const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Rounds and laps are timed from the end of the get-ready countdown, not from the press of Start. */
 const startOfCount = (phases: Phase[]): number => (phases[0]?.kind === 'prep' ? phases[0].seconds : 0);
@@ -54,6 +59,7 @@ function Adjust({
   step,
   min = 0,
   time,
+  endless,
   onChange,
 }: {
   label: string;
@@ -62,6 +68,8 @@ function Adjust({
   min?: number;
   /** Shown and typed as m:ss. */
   time?: boolean;
+  /** Below 1 is no limit, shown as ∞ (an EMOM's rounds, stored as 0). */
+  endless?: boolean;
   onChange: (v: number) => void;
 }) {
   const set = (v: number) => onChange(Math.max(min, Math.round(v)));
@@ -77,7 +85,7 @@ function Adjust({
           ariaLabel={label}
           value={value}
           parse={time ? parseDuration : undefined}
-          format={time ? clock : undefined}
+          format={time ? clock : endless ? (n) => (n > 0 ? String(n) : '∞') : undefined}
           onCommit={(v) => set(v ?? min)}
         />
         <button type="button" aria-label={`More: ${label}`} onClick={() => set(value + step)}>
@@ -115,7 +123,7 @@ function SpecFields({ spec, onChange }: { spec: TimerSpec; onChange: (s: TimerSp
       return (
         <>
           <Adjust label="Every" time step={15} min={10} value={spec.every} onChange={(every) => onChange({ ...spec, every })} />
-          <Adjust label="Rounds" step={1} min={1} value={spec.rounds} onChange={(rounds) => onChange({ ...spec, rounds })} />
+          <Adjust label="Rounds" endless step={1} min={0} value={spec.rounds} onChange={(rounds) => onChange({ ...spec, rounds })} />
         </>
       );
     case 'intervals': {
@@ -259,10 +267,13 @@ function Options({ onClose }: { onClose: () => void }) {
 
 function Running() {
   const t = useTimer();
+  const [prefs] = useTimerPrefs();
   const pos = t.position;
   if (!pos) return null;
   const phase = pos.phase;
-  const next = t.phases[pos.index + 1];
+  // A no-limit EMOM's next round is another like this one.
+  const next = phase?.repeat ? phase : t.phases[pos.index + 1];
+  const endless = t.spec?.mode === 'emom' && t.spec.rounds <= 0;
   const kind = pos.done ? 'rest' : (phase?.kind ?? 'work');
   const total = totalSeconds(t.phases);
   const mode = t.spec?.mode;
@@ -283,9 +294,11 @@ function Running() {
         {where && !pos.done && <span className="where">{where}</span>}
         <span className="sub">
           {pos.done
-            ? counting && t.laps.length
-              ? `${t.name} · ${t.laps.length} ${lapWord.toLowerCase()}${t.laps.length === 1 ? '' : 's'}`
-              : t.name
+            ? endless
+              ? `${t.name} · ${plural(roundsDone(t.phases), 'round')}`
+              : counting && t.laps.length
+                ? `${t.name} · ${plural(t.laps.length, lapWord.toLowerCase())}`
+                : t.name
             : next
               ? `Next: ${KIND_WORD[next.kind]} · ${clock(next.seconds)}`
               : t.phases.length > 1
@@ -294,7 +307,7 @@ function Running() {
         </span>
       </div>
 
-      {t.phases.length > 1 && !pos.done && !open && (
+      {t.phases.length > 1 && !pos.done && !isOpenEnded(t.phases) && (
         <>
           <div className="progress">
             <i style={{ width: `${total ? ((total - pos.totalRemaining) / total) * 100 : 0}%` }} />
@@ -317,7 +330,11 @@ function Running() {
           <button className="btn" onClick={t.stop}>
             Close
           </button>
-          <button className="btn primary" onClick={() => t.start(t.phases, t.name, t.spec)}>
+          <button
+            className="btn primary"
+            // A no-limit EMOM was cut where it stopped: build it afresh.
+            onClick={() => t.start(endless && t.spec ? buildPhases(t.spec, prefs.prep) : t.phases, t.name, t.spec)}
+          >
             Again
           </button>
         </div>
@@ -351,7 +368,7 @@ function Running() {
               </div>
             </div>
           )}
-          {rounds != null && (
+          {rounds != null && rounds > 0 && (
             <div className="adjust">
               <span>Rounds</span>
               <div className="adjust-ctl">
@@ -393,7 +410,7 @@ function Running() {
       )}
 
       {!pos.done && (
-        <button className="btn ghost danger" onClick={t.stop}>
+        <button className="btn ghost danger" onClick={t.finish}>
           Stop timer
         </button>
       )}

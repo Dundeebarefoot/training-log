@@ -422,8 +422,11 @@ pass and the build is clean. Not on the phone.
   `further-development` (not published): Settings has Light | Dark |
   Match phone, kept per device; checked in the preview at 375 px with the
   phone emulated light and dark. **Step 2 built** (not published): the
-  logic of an EMOM with no limit (rounds 0), with tests. **Next:** step 3,
-  its screens.
+  logic of an EMOM with no limit (rounds 0), with tests. **Step 3 built**
+  (not published): Rounds − below 1 gives ∞; running it says "Round 7";
+  Stop says how many rounds. Checked in the preview at 375 px, light and
+  dark. **Next:** step 4, the Timer screen, after the owner answers
+  whether the canvas mock-up is approved as it is.
 
 - **Warmer look: paper and post-its** (`docs/plans/warmer-look.md`,
   planned 11 December 2026 from the approved design canvas). **All six steps

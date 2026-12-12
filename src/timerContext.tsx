@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/schema';
-import { adjustRounds, isOpenEnded, OPEN_SECONDS, positionAt, skipTo, unroll, type Phase, type TimerPosition, type TimerSpec } from './lib/timer';
+import { adjustRounds, endAt, isOpenEnded, OPEN_SECONDS, positionAt, skipTo, unroll, type Phase, type TimerPosition, type TimerSpec } from './lib/timer';
 import { useWakeLock } from './lib/wakeLock';
 import { beep, buzz, finishChime, phaseCue, pip } from './sounds';
 
@@ -71,6 +71,11 @@ interface TimerApi {
   pause: () => void;
   resume: () => void;
   stop: () => void;
+  /**
+   * Stop a timer that runs round after round until stopped (an EMOM with no limit) and show it
+   * finished, with the rounds done. Any other timer simply stops.
+   */
+  finish: () => void;
   /** Lengthen (or, with a negative number, shorten) the current phase by this many seconds. */
   extend: (seconds: number) => void;
   /** Jump to the next phase, or back to the start of this one (then the one before). */
@@ -263,6 +268,17 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     setState(undefined);
   }, []);
 
+  const finish = useCallback(() => {
+    if (!state?.phases.at(-1)?.repeat) {
+      stop();
+      return;
+    }
+    const at = elapsedOf(state);
+    // Finished by hand: no finish chime.
+    lastIndex.current = -2;
+    setState({ ...state, phases: endAt(state.phases, at), banked: at, resumedAt: undefined });
+  }, [state, stop]);
+
   /** Put the clock at `to` seconds, running or paused as it was. */
   const moveTo = (s: TimerState, to: number, changes: Partial<TimerState> = {}): TimerState => ({
     ...s,
@@ -336,6 +352,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       pause,
       resume,
       stop,
+      finish,
       extend,
       skip,
       addRound,
@@ -345,7 +362,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     }),
     // position is derived from the clock on every render, so depend on its numbers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, running, wakeRefused, position?.index, position?.remaining, position?.done, start, pause, resume, stop, extend, skip, addRound, canAddRound, lap, undoLap],
+    [state, running, wakeRefused, position?.index, position?.remaining, position?.done, start, pause, resume, stop, finish, extend, skip, addRound, canAddRound, lap, undoLap],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

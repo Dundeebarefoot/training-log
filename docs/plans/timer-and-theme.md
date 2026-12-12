@@ -110,11 +110,24 @@ rounds), so it runs as a plain timer. 413 tests and the build pass.
 
 ### 3. EMOM with no limit: the screens
 
-- [ ] Builder: Rounds − below 1 shows ∞; + from ∞ gives 1.
-- [ ] Running: "Round 7", no total time left; the finish line "7 rounds".
+- [x] Builder: Rounds − below 1 shows ∞; + from ∞ gives 1.
+- [x] Running: "Round 7", no total time left; the finish line "7 rounds".
 
 Done: checked in the preview at 375 px, light and dark: a no-limit EMOM
 saved, started, run past a few rounds, paused, stopped.
+
+**Built 12 December 2026.** The builder's Rounds goes 1 → ∞ on −, and
+∞ → 1 on +; − is greyed at ∞; the line under it reads "Every 0:10,
+until you stop" and Start has no length. Running: "Round 4" under the
+clock, "Next: Work · 0:10", no progress bar or total, no Rounds ±
+(+15 s, skip and back still work). Stop shows Finished with "Open EMOM ·
+4 rounds"; Again builds it afresh from round 1. Small decision: the
+finish chime does not sound when Stop ends it. Checked in the preview at
+375 px: a 0:10 no-limit EMOM saved ("EMOM · every 10s · no limit"),
+started, run to round 3 (light), +15 s, skip to round 4, paused (dark),
+resumed, reloaded mid-round (still round 4), stopped (4 rounds); Again,
+then Stop 2 s into round 1 gave 0 rounds. 413 tests and the build pass.
+Noticed: AMRAP's tile icon is also ∞; the two may read alike.
 
 ### 4. The Timer screen
 
