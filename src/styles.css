@@ -62,38 +62,40 @@
   /* The bottom edge of a pressed-looking ink button (Log). */
   --press-edge: #0e0c09;
   --nav-h: 60px;
-  color-scheme: light dark;
+  /* Native controls (scroll bars, date pickers) follow the theme too. */
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14110d;
-    --surface: #1f1b16;
-    --surface-2: #2a251e;
-    --ink: #f3ede2;
-    --muted: #aba28f;
-    --faint: #7b7363;
-    --line: #302a22;
-    --edge: #564d40;
-    --panel: #2a251e;
-    --on-panel: #f3ede2;
-    --panel-muted: #b3aa97;
-    --accent-ink: #14110d;
-    --ok: #5cb594;
-    --ok-ink: #7fd0b0;
-    --on-ok: #14110d;
-    --warn: #e3a23b;
-    --warn-ink: #e3a23b;
-    --danger: #f0806e;
-    --shade: 0 0 0;
-    --shadow: none;
-    --postit-shadow: 0 1px 2px rgb(var(--shade) / 0.4), 0 8px 16px rgb(var(--shade) / 0.3);
-    --tape: rgb(255 255 255 / 0.14);
-    --today-row: #29231a;
-    --margin-line: #4f2f29;
-    --on-paper: rgb(255 255 255 / 0.08);
-    --press-edge: #9d9584;
-  }
+/* Dark: chosen in Settings, or the phone is dark and the choice is Match
+   phone (src/lib/theme.ts sets data-theme on <html>). */
+:root[data-theme='dark'] {
+  --bg: #14110d;
+  --surface: #1f1b16;
+  --surface-2: #2a251e;
+  --ink: #f3ede2;
+  --muted: #aba28f;
+  --faint: #7b7363;
+  --line: #302a22;
+  --edge: #564d40;
+  --panel: #2a251e;
+  --on-panel: #f3ede2;
+  --panel-muted: #b3aa97;
+  --accent-ink: #14110d;
+  --ok: #5cb594;
+  --ok-ink: #7fd0b0;
+  --on-ok: #14110d;
+  --warn: #e3a23b;
+  --warn-ink: #e3a23b;
+  --danger: #f0806e;
+  --shade: 0 0 0;
+  --shadow: none;
+  --postit-shadow: 0 1px 2px rgb(var(--shade) / 0.4), 0 8px 16px rgb(var(--shade) / 0.3);
+  --tape: rgb(255 255 255 / 0.14);
+  --today-row: #29231a;
+  --margin-line: #4f2f29;
+  --on-paper: rgb(255 255 255 / 0.08);
+  --press-edge: #9d9584;
+  color-scheme: dark;
 }
 
 /* A screen sets --space to its space's colour (see displayColour in
@@ -107,11 +109,9 @@
   --tone-text: color-mix(in srgb, var(--space) 75%, var(--ink));
 }
 
-@media (prefers-color-scheme: dark) {
-  * {
-    --tone: color-mix(in srgb, var(--space) 60%, var(--space-lift));
-    --tone-text: var(--tone);
-  }
+[data-theme='dark'] * {
+  --tone: color-mix(in srgb, var(--space) 60%, var(--space-lift));
+  --tone-text: var(--tone);
 }
 
 * {
@@ -458,13 +458,11 @@ button {
   text-align: left;
 }
 
-@media (prefers-color-scheme: dark) {
-  .postit,
-  .paper {
-    --paper: var(--paper-d, var(--surface));
-    --paper-ink: var(--paper-ink-d, var(--ink));
-    --paper-tag: var(--paper-tag-d, var(--muted));
-  }
+[data-theme='dark'] .postit,
+[data-theme='dark'] .paper {
+  --paper: var(--paper-d, var(--surface));
+  --paper-ink: var(--paper-ink-d, var(--ink));
+  --paper-tag: var(--paper-tag-d, var(--muted));
 }
 
 .postit-tag {
@@ -3632,6 +3630,12 @@ button {
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
   font-size: var(--text-small);
   font-weight: var(--weight-regular);
+}
+
+/* Stretched across its card, the parts sharing the width (Settings' Light | Dark | Match phone). */
+.seg-wide button {
+  flex: 1;
+  padding: 0 var(--sp-2);
 }
 
 .seg button.on {

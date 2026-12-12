@@ -61,8 +61,6 @@
 
 /* Dark mode keeps every size; only the warning wash is a little stronger,
    so it still shows against the dark surface. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --note-warn-fill: color-mix(in srgb, var(--warn) 16%, var(--surface));
-  }
+:root[data-theme='dark'] {
+  --note-warn-fill: color-mix(in srgb, var(--warn) 16%, var(--surface));
 }

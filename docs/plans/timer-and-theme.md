@@ -55,17 +55,33 @@ ahead of the warmer-look phone check, which does not depend on it.
 
 ### 1. Light, dark or match the phone
 
-- [ ] `src/lib/theme.ts`: read and save the choice (`'auto' | 'light' |
+- [x] `src/lib/theme.ts`: read and save the choice (`'auto' | 'light' |
   'dark'`, unknown → auto) and resolve it against the phone's setting.
   Tests beside it.
-- [ ] `index.html`: set `data-theme` on `<html>` before the app loads; in
+- [x] `index.html`: set `data-theme` on `<html>` before the app loads; in
   auto, follow the phone live when it changes.
-- [ ] `styles.css` and `tokens.css`: the four `prefers-color-scheme: dark`
+- [x] `styles.css` and `tokens.css`: the four `prefers-color-scheme: dark`
   blocks become `[data-theme="dark"]` rules.
-- [ ] Settings: a three-way choice, Light | Dark | Match phone.
+- [x] Settings: a three-way choice, Light | Dark | Match phone.
 
 Done: each choice checked in the preview with the phone (emulated) in
 light and in dark; reload keeps the choice; no flash on load.
+
+**Built 12 December 2026.** Small decisions: Settings has a "Look" card
+with the three-way switch (Light | Dark | Match phone); Match phone is
+saved by removing the key. index.html sets `data-theme` before
+anything is drawn; following the phone live is done from `main.tsx`
+(`followPhone`), not in index.html, so the start-up script stays a
+few lines. `theme.test.ts` runs index.html's script against a pretend
+page and checks it agrees with `theme.ts` for every case. The
+stylesheets' `color-scheme` follows the theme too (native controls).
+Checked in the preview at 375 px: Match phone on a dark phone is dark;
+Light on a dark phone and Dark on a light phone both survive a reload,
+with the browser bar colour to match; Match phone follows the phone
+switching to dark while open; post-its, space tones and the warning
+wash switch with the attribute. No flash: reasoned (the attribute is set
+in the page's head before any stylesheet), not watched on a phone. 402
+tests and the build pass.
 
 ### 2. EMOM with no limit: the logic
 

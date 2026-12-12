@@ -21,9 +21,17 @@ import { download } from '../lib/download';
 import { Field, NumInput, Page, SectionTitle, useFeedback } from '../ui';
 import { BODY_WEIGHT_KEY } from '../lib/stats';
 import { versionLine } from '../lib/version';
+import { readTheme, saveTheme, type ThemeChoice } from '../lib/theme';
 import AlarmTest from './AlarmTest';
 
 const LAST_BACKUP_KEY = 'lastBackup';
+
+/** The three looks, in the order shown. Match phone is what a new device starts on. */
+const THEMES: [ThemeChoice, string][] = [
+  ['light', 'Light'],
+  ['dark', 'Dark'],
+  ['auto', 'Match phone'],
+];
 
 const PHASE: Record<string, string> = {
   initial: 'Starting',
@@ -107,6 +115,8 @@ export default function Settings() {
   const fileRef = useRef<HTMLInputElement>(null);
   const modeRef = useRef<ImportMode>('replace');
   const [persisted, setPersisted] = useState<boolean>();
+  // Light, dark or match the phone: this device only (src/lib/theme.ts).
+  const [theme, setTheme] = useState<ThemeChoice>(readTheme);
 
   const info = useLiveQuery(async () => {
     const [url, lastBackup, workouts, bodyWeight] = await Promise.all([
@@ -247,6 +257,26 @@ export default function Settings() {
           />
         </Field>
         <p className="sub">Optional. Used for bodyweight workload.</p>
+      </div>
+
+      <SectionTitle>Look</SectionTitle>
+      <div className="card">
+        <div className="seg seg-wide" role="group" aria-label="Light or dark">
+          {THEMES.map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              className={theme === v ? 'on' : undefined}
+              aria-pressed={theme === v}
+              onClick={() => {
+                saveTheme(v);
+                setTheme(v);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <SectionTitle>Claude</SectionTitle>

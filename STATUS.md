@@ -1,6 +1,6 @@
 # Status
 
-Last updated 11 December 2026. Work happens on `further-development`;
+Last updated 12 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
@@ -418,8 +418,11 @@ pass and the build is clean. Not on the phone.
 
 - **Timer kinds first, EMOM with no limit, light/dark choice**
   (`docs/plans/timer-and-theme.md`, planned 12 December 2026, mock-up on
-  the design canvas). Four steps; not started. **Next:** step 1, the
-  theme choice, in a fresh build session.
+  the design canvas). **Step 1 built** 12 December on
+  `further-development` (not published): Settings has Light | Dark |
+  Match phone, kept per device; checked in the preview at 375 px with the
+  phone emulated light and dark. **Next:** step 2, EMOM with no limit
+  (the logic).
 
 - **Warmer look: paper and post-its** (`docs/plans/warmer-look.md`,
   planned 11 December 2026 from the approved design canvas). **All six steps

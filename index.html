@@ -3,8 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f6f1e7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#14110d" media="(prefers-color-scheme: dark)" />
+    <!-- The browser bar's colour; the script below sets it to match the theme. -->
+    <meta name="theme-color" content="#f6f1e7" />
+    <!-- Light, dark or match the phone (src/lib/theme.ts). Set here, before
+         anything is drawn, so the app never flashes the wrong colours. It
+         repeats readTheme and resolveTheme there; theme.test.ts runs it to
+         check the two agree. -->
+    <script id="theme-boot">
+      (function () {
+        var choice = 'auto';
+        try {
+          var saved = localStorage.getItem('theme');
+          if (saved === 'light' || saved === 'dark') choice = saved;
+        } catch (e) {}
+        var phoneDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        var theme = choice === 'auto' ? (phoneDark ? 'dark' : 'light') : choice;
+        document.documentElement.setAttribute('data-theme', theme);
+        var bar = document.querySelector('meta[name="theme-color"]');
+        if (bar) bar.setAttribute('content', theme === 'dark' ? '#14110d' : '#f6f1e7');
+      })();
+    </script>
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <title>Training Log</title>
