@@ -17,7 +17,7 @@ import WorkoutScreen, { DayScreen, ExerciseScreen } from './screens/WorkoutScree
 import Review from './screens/Review';
 import { useCloseStale } from './useCloseStale';
 import { ExerciseDetail, ExerciseList } from './screens/Exercises';
-import TimerScreen from './screens/TimerScreen';
+import TimerScreen, { SavedTimers } from './screens/TimerScreen';
 import { Library, NoteScreen } from './screens/Library';
 import Settings from './screens/Settings';
 import More from './screens/More';
@@ -150,6 +150,7 @@ function AppRoutes() {
       <Route path="/calendar" element={<Calendar />} />
       <Route path="/progress" element={<Review />} />
       <Route path="/timer" element={<TimerScreen />} />
+      <Route path="/timer/saved" element={<SavedTimers />} />
       <Route path="/library" element={<Library />} />
       <Route path="/note/:id" element={<NoteScreen />} />
       <Route path="/settings" element={<Settings />} />

@@ -1777,6 +1777,38 @@ button {
   font-weight: var(--weight-strong);
 }
 
+/* The sheet's header holds an ⓘ's sentence (InfoTip in src/ui.tsx), hung under it. */
+.sheet-head {
+  position: relative;
+}
+
+.sheet-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.info-btn {
+  color: var(--muted);
+}
+
+/* An ⓘ's one sentence: ink on paper reversed, under what it explains. */
+.info-tip {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  max-width: min(320px, 100%);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-small);
+  line-height: 1.4;
+  box-shadow: var(--postit-shadow);
+}
+
 .toast {
   position: fixed;
   left: 50%;
@@ -3795,69 +3827,91 @@ button {
   text-underline-offset: 3px;
 }
 
-/* ── The Timer tab: a ready stopwatch, saved timers, new tiles ── */
-/* The stopwatch, ready to go: a dark panel whatever the mode. */
-.sw-panel {
+/* ── The Timer tab: six tiles, and Saved on its own page ──
+   docs/plans/timer-and-theme.md, step 4, from the design canvas: two across,
+   an icon and a word each. The stopwatch is the dark one (one tap starts it). */
+.kind-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+
+.kind-tile {
+  position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: var(--sp-5) var(--sp-5) var(--sp-5) var(--sp-5);
-  border: 0;
+  gap: var(--sp-3);
+  min-height: 132px;
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: var(--panel);
-  color: var(--on-panel);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
   text-align: left;
 }
 
-.sw-panel:active {
-  transform: scale(0.99);
+.kind-tile:active {
+  background: var(--surface-2);
 }
 
-.sw-text {
-  display: grid;
-  gap: 4px;
+.kind-tile > span:last-of-type {
+  min-width: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
 }
 
-.sw-label {
-  font-size: var(--text-small);
-  font-weight: var(--weight-strong);
-  color: var(--panel-muted);
-}
-
-.sw-clock {
-  font-size: var(--text-number);
-  line-height: 1;
-  font-weight: var(--weight-strong);
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-}
-
-.sw-clock span {
-  color: var(--panel-muted);
-}
-
-/* The round start button. */
-.sw-go {
+/* The icon on a soft square. */
+.kt-ico {
   display: grid;
   place-items: center;
-  width: 68px;
-  height: 68px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--on-panel);
-  color: var(--panel);
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
 }
 
-.sw-go .ico {
-  width: 26px;
-  height: 26px;
-  margin-left: 3px; /* a play triangle looks centred a touch to the right */
-  fill: currentColor;
+.kt-ico .ico {
+  width: 28px;
+  height: 28px;
 }
 
-/* Saved timers: kind icon, name and a short summary; tap to edit, play to start. */
+/* The stopwatch: a dark tile in both modes. */
+.kind-tile.dark {
+  border-color: var(--panel);
+  background: var(--panel);
+  color: var(--on-panel);
+}
+
+.kind-tile.dark:active {
+  background: color-mix(in srgb, var(--panel) 85%, var(--on-panel));
+}
+
+.kind-tile.dark .kt-ico {
+  background: color-mix(in srgb, var(--on-panel) 12%, transparent);
+}
+
+/* How many saved timers there are, in the Saved tile's corner. */
+.kt-count {
+  position: absolute;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+}
+
+/* Saved timers (their own page): kind icon and name; tap to edit, play to start. */
 /* The list card's measurements (design review step 5): 52 px rows at least,
    16 px in from the edges, hairlines between. */
 .saved-timers {
@@ -3923,11 +3977,6 @@ button {
   overflow-wrap: anywhere;
 }
 
-.st-text small {
-  font-size: var(--text-small);
-  color: var(--muted);
-}
-
 .st-play {
   display: grid;
   place-items: center;
@@ -3937,12 +3986,13 @@ button {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--ink);
+  /* Ink, as on the design canvas: the one thing to tap on each row. */
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .st-play:active {
-  background: var(--line);
+  background: color-mix(in srgb, var(--accent) 85%, var(--accent-ink));
 }
 
 .st-play .ico {
@@ -3950,45 +4000,6 @@ button {
   height: 16px;
   margin-left: 2px;
   fill: currentColor;
-}
-
-/* New: a tile per kind, two to a row, the icon beside its label so every
-   label fits at body size ("Countdown" was cramped in a quarter). */
-.new-timers {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
-}
-
-.nt-tile {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: 56px;
-  padding: var(--sp-3) var(--sp-4);
-  border: 0;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  color: var(--ink);
-  text-align: left;
-}
-
-.nt-tile:active {
-  background: var(--surface-2);
-}
-
-.nt-tile .ico {
-  width: 24px;
-  height: 24px;
-  color: var(--accent);
-}
-
-.nt-tile span {
-  min-width: 0;
-  font-size: var(--text-body);
-  font-weight: var(--weight-strong);
-  overflow-wrap: anywhere;
 }
 
 /* ── The week: one row per day, a straight block per routine ──

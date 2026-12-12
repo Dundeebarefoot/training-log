@@ -286,10 +286,13 @@ const FOCUSABLE =
  */
 export function Sheet({
   title,
+  info,
   onClose,
   children,
 }: {
   title: string;
+  /** One sentence about what this is, behind an ⓘ beside the title. */
+  info?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -352,8 +355,11 @@ export function Sheet({
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="spread">
-          <h2>{title}</h2>
+        <div className="spread sheet-head">
+          <div className="sheet-title">
+            <h2>{title}</h2>
+            {info && <InfoTip label={`What is ${title}?`} text={info} />}
+          </div>
           <button className="icon-btn" aria-label="Close" onClick={onClose}>
             {Icon.close}
           </button>
@@ -361,6 +367,43 @@ export function Sheet({
         {children}
       </div>
     </div>
+  );
+}
+
+/**
+ * An ⓘ that shows one sentence and hides again (the owner's design rule in CLAUDE.md):
+ * tap it to show, tap it again or anywhere else to hide. The sentence hangs under the
+ * nearest positioned box around it (a sheet's header), so it never runs off a narrow screen.
+ */
+export function InfoTip({ label, text }: { label: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!button.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="icon-btn info-btn"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {Icon.info}
+      </button>
+      {open && (
+        <div className="info-tip" role="tooltip">
+          {text}
+        </div>
+      )}
+    </>
   );
 }
 

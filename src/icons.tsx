@@ -255,6 +255,9 @@ export const TimerIcon: Record<TimerMode, ReactNode> = {
   stopwatch: svg(<circle key="c" cx="12" cy="13.5" r="7.5" />, p('M12 9.5v4l2.5 2M9.5 3h5M18.5 6.5l1.3-1.3')),
 };
 
+/** The Timer tab's Saved tile: a bookmark. */
+export const SavedTimersIcon = svg(p('M6 3.5h12v17l-6-4-6 4z'));
+
 export const ACTIVITY_OPTIONS = ACTIVITIES.map((a) => ({ ...a, icon: ActivityIcon[a.key] }));
 export const SPACE_ICON_OPTIONS = SPACE_ICONS.map((a) => ({ ...a, icon: SpaceIcon[a.key] }));
 export const EXERCISE_PICTURE_OPTIONS = EXERCISE_PICTURES.map((a) => ({ ...a, icon: ExercisePicture[a.key] }));

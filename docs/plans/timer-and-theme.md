@@ -131,13 +131,37 @@ Noticed: AMRAP's tile icon is also ∞; the two may read alike.
 
 ### 4. The Timer screen
 
-- [ ] Idle: the six tiles as on the canvas, two across.
-- [ ] Saved page: names and play buttons; Reorder behind "⋯".
-- [ ] Each kind's sheet: an ⓘ with one sentence.
+- [x] Idle: the six tiles as on the canvas, two across.
+- [x] Saved page: names and play buttons; Reorder behind "⋯".
+- [x] Each kind's sheet: an ⓘ with one sentence.
 
 Done: checked in the preview at 375 px and the wide workspace, light and
 dark; every saved timer still starts, edits, reorders and deletes; contrast
 measured.
+
+**Built 12 December 2026**, to the canvas: the owner approved the mock-up
+as it is (asked 12 December), without its "Tap a name to change it." line
+under the Saved list. Idle, the tab is six tiles, 132 px tall, two
+across; Saved carries a count and opens `/timer/saved` (a route of its
+own, so the phone's back gesture works). The Saved page: back arrow,
+"Saved", "⋯" (straight into reorder, then Done); each row the kind's
+icon, the name and an ink play button (dark, as on the canvas); no
+summary line. With none saved: "Timers you save appear here." A kind's
+sheet is titled by its kind with an ⓘ (`InfoTip` in `ui.tsx`, also
+`Sheet`'s new `info`): one sentence, hidden by a second tap or a tap
+anywhere else. Small decisions: the kind chips stay only where no kind
+was chosen (the exercise screen's new timer); starting from the Saved
+page goes to the Timer tab to show it running. The old stopwatch panel's
+and "New" tiles' styles are gone. Checked in the preview at 375 px and
+1200 px, light and dark: tiles, the Intervals and EMOM ⓘ (shown, hidden
+by a second tap and by a tap elsewhere), saving two timers, the count,
+reorder (Countdown moved up), edit, delete (with its question), play from
+Saved (runs on the Timer tab), the Stopwatch tile, the empty page.
+Contrast measured on the tiles, count, icons, Saved rows, play buttons,
+sheet title, ⓘ and its sentence: 5.2 : 1 at least (the ⓘ in light), the
+rest 8 : 1 or more. In dark mode the stopwatch tile is only a shade
+lighter than the others, as the old stopwatch panel was. 413 tests and
+the build pass.
 
 At the end: the full `npm test` and `npm run build`; the phone checklist
 added to the top of the playtest list in `STATUS.md`; nothing published
