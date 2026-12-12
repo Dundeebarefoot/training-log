@@ -85,15 +85,28 @@ tests and the build pass.
 
 ### 2. EMOM with no limit: the logic
 
-- [ ] `src/lib/timer.ts`: an EMOM with `rounds: 0` runs round after round
+- [x] `src/lib/timer.ts`: an EMOM with `rounds: 0` runs round after round
   until stopped ("Round 7", never "of 0"); `shortSpec` gives "EMOM · no
   limit" or "EMOM · every 1:30 · no limit"; adding or taking rounds on the
   fly leaves it open. Whatever runs the phases must not run out; the
   stopwatch's open phase is the pattern to follow.
-- [ ] Tests in `timer.test.ts`: labels, the short spec, a long run (say
+- [x] Tests in `timer.test.ts`: labels, the short spec, a long run (say
   500 rounds) still going, the rounds-done count when stopped mid-round.
 
 Done: tests pass; old EMOMs with a number of rounds unchanged.
+
+**Built 12 December 2026.** A no-limit EMOM is one phase marked
+`repeat`: `positionAt` works out which round the clock is in (each
+round a new phase index, so the round-change cue still sounds), and
+`unroll` writes the rounds so far out as ordinary phases when one must
+be changed (+15 s, skip). Labels follow the numbered EMOM: "Minute 7" once
+a minute, "Round 7" otherwise. Small decisions: Stop keeps the count
+through `endAt` and `roundsDone`; the round in progress counts, unless
+it began under 5 seconds ago (`JUST_BEGUN`). The running timer is kept
+over a reload as long as a stopwatch (24 hours). The routine row reads
+"EMOM · no limit" (`timerLabel`). An exercise's attached no-limit EMOM
+is not turned into the exercise screen's EMOM (it needs a number of
+rounds), so it runs as a plain timer. 413 tests and the build pass.
 
 ### 3. EMOM with no limit: the screens
 

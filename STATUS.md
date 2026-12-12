@@ -421,8 +421,9 @@ pass and the build is clean. Not on the phone.
   the design canvas). **Step 1 built** 12 December on
   `further-development` (not published): Settings has Light | Dark |
   Match phone, kept per device; checked in the preview at 375 px with the
-  phone emulated light and dark. **Next:** step 2, EMOM with no limit
-  (the logic).
+  phone emulated light and dark. **Step 2 built** (not published): the
+  logic of an EMOM with no limit (rounds 0), with tests. **Next:** step 3,
+  its screens.
 
 - **Warmer look: paper and post-its** (`docs/plans/warmer-look.md`,
   planned 11 December 2026 from the approved design canvas). **All six steps

@@ -102,6 +102,7 @@ const rounds = (n: number) => `${n} round${n === 1 ? '' : 's'}`;
 export function timerLabel(spec: TimerSpec): string {
   switch (spec.mode) {
     case 'emom':
+      if (spec.rounds <= 0) return `EMOM · no limit${spec.every !== 60 ? `, every ${clock(spec.every)}` : ''}`;
       return `EMOM · ${rounds(spec.rounds)}${spec.every !== 60 ? `, every ${clock(spec.every)}` : ''}`;
     case 'amrap':
       return `AMRAP · ${clock(spec.seconds)}`;

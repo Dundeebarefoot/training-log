@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/schema';
-import { adjustRounds, positionAt, skipTo, type Phase, type TimerPosition, type TimerSpec } from './lib/timer';
+import { adjustRounds, isOpenEnded, OPEN_SECONDS, positionAt, skipTo, unroll, type Phase, type TimerPosition, type TimerSpec } from './lib/timer';
 import { useWakeLock } from './lib/wakeLock';
 import { beep, buzz, finishChime, phaseCue, pip } from './sounds';
 
@@ -142,7 +142,8 @@ function recall(): TimerState | undefined {
     if (!raw) return undefined;
     const s = JSON.parse(raw) as TimerState;
     if (!Array.isArray(s.phases) || !s.phases.length) return undefined;
-    const total = s.phases.reduce((a, p) => a + p.seconds, 0);
+    // A timer that runs until stopped (an EMOM with no limit) is kept as long as a stopwatch.
+    const total = isOpenEnded(s.phases) ? OPEN_SECONDS : s.phases.reduce((a, p) => a + p.seconds, 0);
     return elapsedOf(s) > total + (s.owner ? OWNED_STALE_AFTER : STALE_AFTER) ? undefined : { ...s, laps: s.laps ?? [] };
   } catch {
     return undefined;
@@ -273,11 +274,13 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const extend = useCallback((seconds: number) => {
     setState((s) => {
       if (!s) return s;
-      const pos = positionAt(s.phases, elapsedOf(s));
+      // A no-limit EMOM's rounds are written out first, so the round in progress is there to change.
+      const all = unroll(s.phases, elapsedOf(s));
+      const pos = positionAt(all, elapsedOf(s));
       if (pos.done || !pos.phase || pos.phase.open) return s;
       // Never shorten past the present: leave a second so the phase ends through the normal path.
       const used = pos.phase.seconds - pos.remaining;
-      const phases = s.phases.map((p, i) =>
+      const phases = all.map((p, i) =>
         i === pos.index ? { ...p, seconds: Math.max(Math.ceil(used) + 1, p.seconds + seconds) } : p,
       );
       return { ...s, phases };

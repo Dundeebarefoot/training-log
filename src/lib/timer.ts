@@ -14,6 +14,12 @@ export interface Phase {
   sets?: number;
   /** Counts up with no fixed end: a stopwatch. */
   open?: boolean;
+  /**
+   * Runs again and again until stopped, each pass the next round: the last phase of an EMOM with
+   * no limit. Only ever the last phase. `positionAt` works out which pass the clock is in, and
+   * `unroll` writes the passes so far out as ordinary phases when one must be changed.
+   */
+  repeat?: boolean;
 }
 
 /** Long enough that a stopwatch never runs out, and still a plain number when saved. */
@@ -38,6 +44,7 @@ export type TimerSpec =
   | { mode: 'countdown'; seconds: number }
   | { mode: 'stopwatch' }
   | ({ mode: 'intervals' } & IntervalSpec)
+  /** `rounds: 0` means no limit: a new round every `every` seconds until stopped. */
   | { mode: 'emom'; every: number; rounds: number }
   | { mode: 'amrap'; seconds: number };
 
@@ -79,9 +86,13 @@ export function intervalPhases(spec: IntervalSpec): Phase[] {
   return out.filter((p) => p.seconds > 0);
 }
 
-/** Every-minute-on-the-minute (or every N seconds): one work phase per interval. */
+/** An EMOM with no limit: stored as `rounds: 0` (docs/plans/timer-and-theme.md). */
+export const NO_LIMIT = 0;
+
+/** Every-minute-on-the-minute (or every N seconds): one work phase per interval. Rounds 0: no limit. */
 export function emomPhases(rounds: number, every = 60): Phase[] {
   const unit = every === 60 ? 'Minute' : 'Round';
+  if (Math.round(rounds) <= NO_LIMIT) return [{ kind: 'work', label: `${unit} 1`, seconds: every, round: 1, repeat: true }];
   return Array.from({ length: Math.max(0, Math.round(rounds)) }, (_, i) => ({
     kind: 'work' as const,
     label: `${unit} ${i + 1} of ${rounds}`,
@@ -138,7 +149,7 @@ export function describeSpec(spec: TimerSpec): string {
     case 'stopwatch':
       return 'Counts up, with laps';
     case 'emom':
-      return `${spec.rounds} × ${clock(spec.every)}`;
+      return spec.rounds > 0 ? `${spec.rounds} × ${clock(spec.every)}` : `Every ${clock(spec.every)}, until you stop`;
     case 'amrap':
       return `As many rounds as possible in ${clock(spec.seconds)}`;
     case 'intervals': {
@@ -177,6 +188,7 @@ export function shortSpec(spec: TimerSpec): string {
       return `AMRAP · ${span(spec.seconds)}`;
     case 'emom':
       // Once a minute: the whole length says it. Any other gap: the gap and the rounds.
+      if (spec.rounds <= 0) return spec.every === 60 ? 'EMOM · no limit' : `EMOM · every ${span(spec.every)} · no limit`;
       return spec.every === 60 ? `EMOM · ${spec.rounds} min` : `EMOM · every ${span(spec.every)} · ×${spec.rounds}`;
     case 'intervals': {
       const sets = Math.max(1, spec.sets ?? 1);
@@ -187,9 +199,19 @@ export function shortSpec(spec: TimerSpec): string {
   }
 }
 
-/** How long a recipe lasts, or undefined for a stopwatch. */
+/** How long a recipe lasts, or undefined when it runs until stopped (a stopwatch, an EMOM with no limit). */
 export function specSeconds(spec: TimerSpec): number | undefined {
-  return spec.mode === 'stopwatch' ? undefined : totalSeconds(buildPhases(spec));
+  if (spec.mode === 'stopwatch' || (spec.mode === 'emom' && spec.rounds <= 0)) return undefined;
+  return totalSeconds(buildPhases(spec));
+}
+
+/** True when the phases run until stopped: a stopwatch, or an EMOM with no limit. */
+export const isOpenEnded = (phases: Phase[]): boolean => !!phases.at(-1)?.repeat || phases.some((p) => p.open);
+
+/** The pass of a repeating phase that begins `k` passes after it: the same length, the next round. */
+function pass(p: Phase, k: number): Phase {
+  const round = (p.round ?? 1) + k;
+  return { ...p, round, label: p.label.replace(/\d+$/, String(round)) };
 }
 
 export interface TimerPosition {
@@ -207,6 +229,13 @@ export function positionAt(phases: Phase[], elapsed: number): TimerPosition {
   const total = totalSeconds(phases);
   let t = Math.max(0, elapsed);
   for (let i = 0; i < phases.length; i++) {
+    const p = phases[i];
+    // A repeating phase never runs out: the clock is in pass k of it, which counts as phase i + k,
+    // so each new round is a new phase to the cues. Nothing is left "in total".
+    if (p.repeat && p.seconds > 0) {
+      const k = Math.floor(t / p.seconds);
+      return { done: false, index: i + k, phase: pass(p, k), remaining: p.seconds - (t - k * p.seconds), totalRemaining: Infinity };
+    }
     if (t < phases[i].seconds) {
       return {
         done: false,
@@ -224,10 +253,50 @@ export function positionAt(phases: Phase[], elapsed: number): TimerPosition {
 const startOf = (phases: Phase[], index: number): number => totalSeconds(phases.slice(0, index));
 
 /**
+ * The same timeline with a repeating last phase written out as ordinary phases up to the pass the
+ * clock is in, and one more, followed by the repeating phase again for the rest. Anything that
+ * changes a phase by its index (lengthen, skip) works on this. Phases without a repeat come back as they are.
+ */
+export function unroll(phases: Phase[], elapsed: number): Phase[] {
+  const last = phases.at(-1);
+  if (!last?.repeat || last.seconds <= 0) return phases;
+  const before = phases.slice(0, -1);
+  const into = Math.max(0, elapsed - totalSeconds(before));
+  const passes = Math.floor(into / last.seconds) + 2;
+  const written = Array.from({ length: passes }, (_, k) => ({ ...pass(last, k), repeat: undefined }));
+  return [...before, ...written, pass(last, passes)];
+}
+
+/** A round younger than this (seconds) when Stop is pressed is not counted: it had only just begun. */
+export const JUST_BEGUN = 5;
+
+/**
+ * Stop a timer that runs until stopped, keeping what was done: the phases up to now, the one in
+ * progress cut where it stopped (left out if it was a round that had only just begun). The timer
+ * is then finished, and `roundsDone` reads the count from it.
+ */
+export function endAt(phases: Phase[], elapsed: number): Phase[] {
+  const all = unroll(phases, elapsed);
+  const pos = positionAt(all, elapsed);
+  if (pos.done || !pos.phase) return all;
+  const kept = all.slice(0, pos.index);
+  const into = pos.phase.seconds - pos.remaining;
+  if (into >= JUST_BEGUN || pos.phase.kind !== 'work') {
+    kept.push({ ...pos.phase, seconds: into, repeat: undefined });
+  }
+  return kept.filter((p) => p.seconds > 0);
+}
+
+/** How many rounds a finished timer went through, such as an EMOM with no limit stopped by hand. */
+export const roundsDone = (phases: Phase[]): number => phases.filter((p) => p.kind === 'work' && p.round).length;
+
+/**
  * The elapsed time that lands at the start of a neighbouring phase.
  * Going back restarts the current phase first, unless it has only just begun.
  */
-export function skipTo(phases: Phase[], elapsed: number, by: 1 | -1): number {
+export function skipTo(given: Phase[], elapsed: number, by: 1 | -1): number {
+  // Rounds of a no-limit EMOM are written out first, so each has a start to skip to.
+  const phases = unroll(given, elapsed);
   const pos = positionAt(phases, elapsed);
   if (pos.done) return by < 0 ? startOf(phases, Math.max(0, phases.length - 1)) : elapsed;
   if (by > 0) return startOf(phases, pos.index + 1);
@@ -249,6 +318,8 @@ export function adjustRounds(
   by: number,
 ): { spec: TimerSpec; phases: Phase[]; elapsed: number } | undefined {
   if (spec.mode !== 'intervals' && spec.mode !== 'emom') return undefined;
+  // No limit stays no limit: there is no number of rounds to change.
+  if (spec.rounds <= 0) return undefined;
   const rounds = spec.rounds + by;
   if (rounds < 1) return undefined;
   const pos = positionAt(phases, elapsed);
