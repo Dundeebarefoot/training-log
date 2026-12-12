@@ -7,7 +7,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 1. **Timer kinds first, EMOM with no limit, light or dark (built 12
    December 2026 on `further-development`, `docs/plans/timer-and-theme.md`;
-   not published).** A few minutes, once it is published:
+   published 12 December 2026 with the owner's say-so, `abb0aaf`; the run
+   passed and the live site carries it; reopen the app once, Settings
+   should end "· abb0aaf").** A few minutes:
    - Settings: pick Light while the phone is dark. Does it stay light after
      closing and reopening the app?
    - Timer: is the first screen calm enough now? Is Saved where you would
@@ -438,8 +440,10 @@ pass and the build is clean. Not on the phone.
   Stop says how many rounds. Checked in the preview at 375 px, light and
   dark. **Step 4 built** (not published): the Timer tab is six tiles,
   Saved its own page, an ⓘ on each kind's sheet, as on the approved
-  canvas. All four steps built; 413 tests and the build pass. **Next:**
-  the owner's say-so to publish, then phone item 1.
+  canvas. All four steps built; 413 tests and the build pass. **Published**
+  12 December with the owner's say-so (`abb0aaf`; the run passed and the
+  live site carries it). **Next:**
+  phone item 1.
 
 - **Warmer look: paper and post-its** (`docs/plans/warmer-look.md`,
   planned 11 December 2026 from the approved design canvas). **All six steps
