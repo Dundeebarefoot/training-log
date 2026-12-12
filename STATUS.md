@@ -416,6 +416,11 @@ pass and the build is clean. Not on the phone.
 
 ## Next
 
+- **Timer kinds first, EMOM with no limit, light/dark choice**
+  (`docs/plans/timer-and-theme.md`, planned 12 December 2026, mock-up on
+  the design canvas). Four steps; not started. **Next:** step 1, the
+  theme choice, in a fresh build session.
+
 - **Warmer look: paper and post-its** (`docs/plans/warmer-look.md`,
   planned 11 December 2026 from the approved design canvas). **All six steps
   built** 11 December on `further-development` (**published** 11 December with the owner's say-so, `2550c30`; the run passed and the live site carries it): warm paper

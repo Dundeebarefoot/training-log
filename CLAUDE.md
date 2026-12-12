@@ -22,6 +22,11 @@ briefly in plain English, and keep the code simple and well commented.
 
 - **Language:** British English in all text on screen and in code comments
   (programme, practise (verb), metre, colour).
+- **Design rule (the owner, 12 December 2026):** show the least text and
+  information that the moment needs; deeper things sit a tap or two away,
+  and explanations go in tooltips (an ⓘ that shows a sentence and hides
+  again). Lists that grow (saved timers, routines) are a place you open,
+  not something spread above the main choices.
 - **Pushing to `main` publishes.** `.github/workflows/deploy.yml` runs
   `npm test`, then `npm run build`, then publishes to GitHub Pages, and that
   is the copy on the phone. Do feature work on a branch. A failing test stops
