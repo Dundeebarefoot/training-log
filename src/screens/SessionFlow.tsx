@@ -68,6 +68,7 @@ import {
   timerMethod,
 } from '../lib/method';
 import { amrapValues, clearLogged, clearRound, saveAmrap } from '../lib/methodRun';
+import { countsClockRounds, eachRoundWord, oneRoundWord, withClockRounds } from '../lib/bigNumber';
 import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
 import { BODY_WEIGHT_KEY, newRecords } from '../lib/stats';
 import { bodyText, shownAs } from '../lib/bodyweight';
@@ -104,17 +105,21 @@ function HeroStepper({
   col,
   name,
   value,
+  caption,
   onType,
   onBump,
 }: {
   col: Column;
   name: string;
   value: number | undefined;
+  /** The word under the number, when the column's own would not say enough. */
+  caption?: string;
   onType: (v: number | undefined) => void;
   onBump: (by: number) => void;
 }) {
   const time = col.key === 'seconds';
   const word = col.label.toLowerCase();
+  const under = time ? 'time' : col.key === 'metres' ? 'metres' : word;
   const bump = (by: number) => {
     commitTyping();
     onBump(by);
@@ -134,7 +139,7 @@ function HeroStepper({
           format={time ? fmtDuration : undefined}
           onCommit={onType}
         />
-        <span className="hero-word">{time ? 'time' : col.key === 'metres' ? 'metres' : word}</span>
+        <span className="hero-word">{caption ?? under}</span>
       </div>
       <button type="button" className="hero-pm" aria-label={`More ${word}`} onClick={() => bump(col.step)}>
         {Icon.plus}
@@ -327,6 +332,8 @@ export function FocusExercise({
   /** EMOM or Intervals: rounds run on the timer and save themselves. */
   const method = item.method && item.method.kind !== 'amrap' ? item.method : undefined;
   const timed = !!method;
+  /** A rounds-counted EMOM or Intervals: the large number is the clock's rounds, each saving 1. */
+  const clockRounds = countsClockRounds(exercise.measure, item.method);
   /** AMRAP (step 4): the cap runs down while the reps are tapped; the total is logged as one set. */
   const amrap = item.method?.kind === 'amrap' ? item.method : undefined;
   /** "Set", or in a ladder "Rung", or in an EMOM or Intervals "Round". */
@@ -374,6 +381,8 @@ export function FocusExercise({
   // else the plan. A weight changed earlier today carries into the sets after it
   // (`expectedWeight`, src/lib/nextSet.ts).
   const expected = (s: Slot): SetValues => {
+    // One round of the clock is one round of the exercise, whatever was saved last time.
+    if (clockRounds) return { reps: 1 };
     const prev = lastTimeSet(last?.sets, s.setNo, s.side);
     return {
       weight: expectedWeight(s.setNo, s.side, last?.sets, entries.filter(hasValue), bw ? plannedAdded(item.load) : loadNumber(item.load)) ?? (bw ? 0 : undefined),
@@ -720,7 +729,7 @@ export function FocusExercise({
         if (n == null || (bw && c.key === 'weight' && !n)) return '';
         if (bw && c.key === 'weight') return bodyText(n);
         if (c.key === 'seconds') return fmtDuration(n);
-        return `${n} ${c.key === 'reps' ? (exercise.measure === 'rounds' ? 'rounds' : 'reps') : c.unit}`;
+        return `${n} ${c.key === 'reps' ? (exercise.measure === 'rounds' ? (n === 1 ? 'round' : 'rounds') : 'reps') : c.unit}`;
       })
       .filter(Boolean)
       .join(' · ');
@@ -874,6 +883,8 @@ export function FocusExercise({
     if (!method || !firstOpen) return;
     const fill: SetValues = {};
     for (const c of cols) fill[c.key] = vals[c.key];
+    // Not a number left over from correcting one round: every round of the run saves 1.
+    if (clockRounds) fill.reps = 1;
     if (!cols.some((c) => fill[c.key] != null)) {
       toast('Enter a value first.');
       return;
@@ -890,6 +901,15 @@ export function FocusExercise({
     });
   };
   const roundsLeft = timed && firstOpen && !picked;
+
+  /**
+   * The large − and + as the clock's rounds, kept just as a change from the pill's sheet is (the
+   * session and the routine). Never below the last round already logged.
+   */
+  const setClockRounds = (next: (rounds: number) => number) => {
+    const least = entries.filter(hasValue).reduce((m, e) => Math.max(m, e.setNo), 1);
+    void changeFormat((i) => withClockRounds(i, next, least));
+  };
 
   if (amrap) {
     const entry = logged(1);
@@ -1108,14 +1128,27 @@ export function FocusExercise({
 
         {current != null ? (
           <div className="ex-values">
-            <HeroStepper
-              key={`${slotKey}:${hero.key}`}
-              col={hero}
-              name={exercise.name}
-              value={vals[hero.key]}
-              onType={(v) => type(hero.key, v)}
-              onBump={(by) => bump(hero.key, by)}
-            />
+            {clockRounds && !picked ? (
+              <HeroStepper
+                key="clock-rounds"
+                col={hero}
+                name={exercise.name}
+                value={method!.rounds}
+                onType={(v) => v != null && setClockRounds(() => v)}
+                onBump={(by) => setClockRounds((n) => n + by)}
+              />
+            ) : (
+              <HeroStepper
+                key={`${slotKey}:${hero.key}`}
+                col={hero}
+                name={exercise.name}
+                value={vals[hero.key]}
+                // In an EMOM or Intervals, say what the number is for: every round, or the one tapped.
+                caption={method && (picked ? oneRoundWord : eachRoundWord)(hero.label.toLowerCase(), method)}
+                onType={(v) => type(hero.key, v)}
+                onBump={(by) => bump(hero.key, by)}
+              />
+            )}
             {lines.map((c) => (
               <LineStepper
                 key={`${slotKey}:${c.key}`}
