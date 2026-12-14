@@ -84,4 +84,18 @@ describe('changing the clock’s rounds', () => {
     // Its own format now, so the timer's 4 rounds no longer apply.
     expect(timerMethod(item, timer, false)).toBeUndefined();
   });
+
+  it('is still there when a single exercise is started again, set up as last time', async () => {
+    const first = await startWorkout({ spaceId: 's1', exercise: complex, date: '2026-12-02' });
+    const item = (await db.workouts.get(first))!.items[0];
+    const pin = timerMethod(item, timer, false)!;
+    await changePlan(first, item.id, (i) => withClockRounds(i.method ? i : asTimed(i, pin), (n) => n + 1));
+    await db.workouts.update(first, { status: 'done' });
+
+    const second = await startWorkout({ spaceId: 's1', exercise: complex, date: '2026-12-09' });
+    const again = (await db.workouts.get(second))!;
+    expect(again.routineId).toBeUndefined();
+    expect(again.items[0].method).toEqual({ kind: 'emom', every: 60, rounds: 5 });
+    expect(again.items[0].sets).toBe(5);
+  });
 });
