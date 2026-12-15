@@ -8,7 +8,7 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 1. **The big number on a rounds EMOM (built 14 December 2026 on
    `further-development`; published 15 December 2026 with the owner's say-so,
    `4b590f7`; the run passed and the live site carries it; reopen the app
-   once, Settings should end "· 4b590f7").** On an exercise counted in
+   once, Settings should end "· 9a7fde1", a note-only commit on top).** On an exercise counted in
    rounds, the large − and + now set the EMOM (or Intervals) rounds, and
    each round saves 1. On one counted in reps the number says "reps each
    minute". AMRAP is unchanged. Two minutes:
