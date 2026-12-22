@@ -3,6 +3,14 @@
 Last updated 22 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## Published 22 December 2026: the app is called Hoick
+
+Published with the owner's say-so. The name people see and the icon (a
+kettlebell with an H cut out of it) change; the web address, the databases
+and the mark inside backup files keep the old name (see `CLAUDE.md`). 433
+tests and the build pass. Not yet seen on the phone. To try: install from
+https://dundeebarefoot.github.io/training-log/ and check the name and icon.
+
 ## Published 22 December 2026 (commit `1334082`): the app looks for updates itself
 
 Published with the owner's say-so. The real reason the owner's
