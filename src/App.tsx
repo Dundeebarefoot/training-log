@@ -16,6 +16,7 @@ import PlanScreen from './screens/Plan';
 import WorkoutScreen, { DayScreen, ExerciseScreen } from './screens/WorkoutScreen';
 import Review from './screens/Review';
 import { useCloseStale } from './useCloseStale';
+import { useUpdateCheck } from './useUpdateCheck';
 import { ExerciseDetail, ExerciseList } from './screens/Exercises';
 import TimerScreen, { SavedTimers } from './screens/TimerScreen';
 import { Library, NoteScreen } from './screens/Library';
@@ -132,6 +133,7 @@ function TabBar() {
 function AppRoutes() {
   const wide = useWide();
   useCloseStale();
+  useUpdateCheck();
   return (
     <Routes>
       <Route path="/" element={<Today />} />

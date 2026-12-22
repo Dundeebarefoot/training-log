@@ -3,6 +3,18 @@
 Last updated 22 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## Built, not published: the app looks for updates itself
+
+Built 22 December 2026 on `further-development`. The owner's phone stayed on
+the 15 December version after a release. The browser only looks for a new
+version when the app is opened afresh, and a phone brings the same page back
+from the background. Now the app also looks when it comes back on screen (at
+most every ten minutes) and when Settings is opened, but only on screens you
+just read, never with a timer or a recording on (`src/useUpdateCheck.ts`).
+Checked with two builds in a desktop browser: brought back on screen, the old
+build stayed old and the new one updated itself, and the data was kept. 433
+tests and the build pass. Not on the phone.
+
 ## Published 22 December 2026 (commit `afdb433`): Week A and Week B
 
 Published with the owner's say-so; the publish run passed
