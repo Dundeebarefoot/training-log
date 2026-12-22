@@ -3,7 +3,15 @@
 Last updated 22 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## 22 December 2026: review before version 1.0
+## 22 December 2026: choose the alarm
+
+Settings, and the Timer's options, have four alarms (Soft, Bell, Rising,
+Buzzer) and three volumes; a tap picks one and plays it (`src/lib/alarm.ts`).
+Rising at Medium is the alarm there was before. The temporary "Rest alarm
+test" card and its notification code are gone (`rest-timer.md` step 4). Not
+heard on the phone. To try: Settings → Timer sound, with music on.
+
+## Published 22 December 2026 (commit `86e92fb`): review before version 1.0
 
 Small fixes from a last read-through and a run of the screens at 375 px:
 
@@ -21,8 +29,7 @@ Small fixes from a last read-through and a run of the screens at 375 px:
   matched by name, 213 agree on a main body part. The other 36 are mostly
   cardio (named for its muscle there) and Olympic lifts. Three small additions.
 
-Still waiting for the owner: the rest alarm test card in Settings
-(`rest-timer.md` step 4), and "How is your back?" when finishing a session,
+Still waiting for the owner: "How is your back?" when finishing a session,
 which other people would see too.
 
 ## Published 22 December 2026: every exercise built in

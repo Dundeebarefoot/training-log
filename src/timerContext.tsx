@@ -3,7 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/schema';
 import { adjustRounds, endAt, isOpenEnded, OPEN_SECONDS, positionAt, skipTo, unroll, type Phase, type TimerPosition, type TimerSpec } from './lib/timer';
 import { useWakeLock } from './lib/wakeLock';
-import { beep, buzz, finishChime, phaseCue, pip } from './sounds';
+import type { AlarmKey, Volume } from './lib/alarm';
+import { beep, buzz, finishChime, phaseCue, pip, setVolume } from './sounds';
 
 interface TimerState {
   name: string;
@@ -35,9 +36,12 @@ export interface TimerPrefs {
   voice: boolean;
   /** A beep halfway through each work phase. */
   halfway: boolean;
+  /** What sounds when a timer or rest ends, and how loud every timer sound is. */
+  alarm: AlarmKey;
+  volume: Volume;
 }
 
-export const DEFAULT_PREFS: TimerPrefs = { prep: 5, sound: true, vibrate: true, voice: false, halfway: false };
+export const DEFAULT_PREFS: TimerPrefs = { prep: 5, sound: true, vibrate: true, voice: false, halfway: false, alarm: 'rising', volume: 'medium' };
 const PREFS_KEY = 'timerPrefs';
 
 /** The timer options and a way to change them. They live in the database, so they travel with a backup. */
@@ -195,6 +199,8 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     return () => window.clearInterval(id);
   }, [running]);
 
+  useEffect(() => setVolume(prefs.volume), [prefs.volume]);
+
   // Cues: phase changes, the last three seconds of each phase, halfway, and the finish.
   useEffect(() => {
     if (!state || !position) return;
@@ -203,7 +209,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     if (position.done) {
       if (lastIndex.current !== -2) {
         lastIndex.current = -2;
-        finishChime(prefs.sound, prefs.vibrate);
+        finishChime(prefs.sound, prefs.vibrate, prefs.alarm);
         if (prefs.voice) say('Done');
       }
       return;

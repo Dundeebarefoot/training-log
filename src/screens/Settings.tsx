@@ -22,7 +22,7 @@ import { Field, NumInput, Page, SectionTitle, useFeedback } from '../ui';
 import { BODY_WEIGHT_KEY } from '../lib/stats';
 import { versionLine } from '../lib/version';
 import { readTheme, saveTheme, type ThemeChoice } from '../lib/theme';
-import AlarmTest from './AlarmTest';
+import { AlarmChoice } from './AlarmChoice';
 
 const LAST_BACKUP_KEY = 'lastBackup';
 
@@ -280,6 +280,11 @@ export default function Settings() {
         </div>
       </div>
 
+      <SectionTitle>Timer sound</SectionTitle>
+      <div className="card stack">
+        <AlarmChoice />
+      </div>
+
       <SectionTitle>Claude</SectionTitle>
       <div className="card stack">
         <Field label="Claude Project link">
@@ -369,9 +374,6 @@ export default function Settings() {
           Erase all data
         </button>
       </div>
-
-      {/* Temporary (rest-timer plan, step 1): removed once the owner has reported. */}
-      <AlarmTest />
 
       {/* Which copy of the app this is: the publish date and its commit. */}
       <p className="version-line">{versionLine(__APP_VERSION__, __APP_BUILT__)}</p>

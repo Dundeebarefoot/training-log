@@ -1,6 +1,7 @@
 // Sounds and vibration for timers, made in the page with Web Audio (no sound
-// files to download). Moved here from timerContext.tsx so the rest alarm test
-// in Settings can play the same sounds (docs/plans/rest-timer.md).
+// files to download).
+
+import { alarmOf, gainOf } from './lib/alarm';
 
 let audio: AudioContext | undefined;
 
@@ -15,13 +16,30 @@ function ctx(): AudioContext | undefined {
   }
 }
 
-/**
- * Make sure the sound system is running. Browsers only let a page start sound
- * after a tap, so call this from a tap if the sound itself comes later (the
- * alarm test plays 30 seconds after its button).
- */
-export function unlockAudio(): void {
-  ctx();
+/** How loud every sound here is (`VOLUMES` in src/lib/alarm.ts). */
+let loudness = 1;
+let master: GainNode | undefined;
+
+/** Set how loud timer sounds are. The phone's own volume still decides the rest. */
+export function setVolume(volume: string | undefined): void {
+  loudness = gainOf(volume);
+  if (master) master.gain.value = loudness;
+}
+
+/** Where every sound goes: the volume, then a limiter so that Loud does not crackle. */
+function output(c: AudioContext): AudioNode {
+  if (!master) {
+    const limit = c.createDynamicsCompressor();
+    limit.threshold.value = -2;
+    limit.knee.value = 0;
+    limit.ratio.value = 20;
+    limit.attack.value = 0.001;
+    limit.release.value = 0.05;
+    master = c.createGain();
+    master.gain.value = loudness;
+    master.connect(limit).connect(c.destination);
+  }
+  return master;
 }
 
 /**
@@ -41,7 +59,7 @@ export function tone(freq: number, ms: number, when = 0, wave: OscillatorType = 
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(peak, t + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
-    osc.connect(gain).connect(c.destination);
+    osc.connect(gain).connect(output(c));
     osc.start(t);
     osc.stop(t + ms / 1000 + 0.05);
   } catch {
@@ -78,93 +96,38 @@ export function phaseCue(work: boolean): void {
   tone(work ? 1047 : 660, 320, 0, 'triangle', 0.55);
 }
 
-/**
- * The end-of-timer alarm, for every timer's finish (rest-timer plan, step 2).
- * Three rising bursts, played twice (about 2 seconds). The owner found the
- * trial's square wave at 0.9 clear but "a little obnoxious", and the old sine
- * at 0.35 too quiet over music, so this sits in between: mostly a triangle
- * wave with a little square for bite, softened by a filter, at about 0.75.
- */
-export function finishChime(sound: boolean, vibrate: boolean): void {
-  if (sound) {
-    const c = ctx();
-    if (c) {
-      try {
-        const filter = c.createBiquadFilter();
-        filter.type = 'lowpass';
-        filter.frequency.value = 2500;
-        filter.connect(c.destination);
-        const burst = (freq: number, at: number) => {
-          const t = c.currentTime + at;
-          for (const [wave, peak] of [
-            ['triangle', 0.6],
-            ['square', 0.15],
-          ] as const) {
-            const osc = c.createOscillator();
-            const gain = c.createGain();
-            osc.type = wave;
-            osc.frequency.value = freq;
-            gain.gain.setValueAtTime(0.0001, t);
-            gain.gain.exponentialRampToValueAtTime(peak, t + 0.015);
-            gain.gain.setValueAtTime(peak, t + 0.14);
-            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-            osc.connect(gain).connect(filter);
-            osc.start(t);
-            osc.stop(t + 0.22);
-          }
-        };
-        for (const start of [0, 0.95]) {
-          burst(880, start);
-          burst(1175, start + 0.25);
-          burst(1568, start + 0.5);
-        }
-      } catch {
-        /* no audio */
-      }
-    }
-  }
-  if (vibrate) buzz([400, 150, 400, 150, 800]);
-}
+/** The alarm now sounding, so another tap on a choice replaces it rather than playing over it. */
+let sounding: AudioNode | undefined;
 
-/** TEMPORARY, for the alarm test card until step 4 removes it: the old quiet finish, three sine notes. */
-export function oldChime(): void {
-  beep(880, 180);
-  beep(880, 180, 0.25);
-  beep(1175, 420, 0.5);
-  buzz([200, 100, 200, 100, 400]);
-}
-
-/** TEMPORARY, for the alarm test card until step 4 removes it: the louder square-wave trial alarm. */
-export function trialAlarm(): void {
-  const c = ctx();
+/** The end-of-timer alarm, for every timer's finish: the one chosen (`src/lib/alarm.ts`). */
+export function finishChime(sound: boolean, vibrate: boolean, alarm?: string): void {
+  const c = sound ? ctx() : undefined;
   if (c) {
     try {
+      sounding?.disconnect();
+      const { filter: above, notes } = alarmOf(alarm);
       const filter = c.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.value = 3000;
-      filter.connect(c.destination);
-      const burst = (freq: number, at: number) => {
-        const t = c.currentTime + at;
+      filter.frequency.value = above;
+      filter.connect(output(c));
+      sounding = filter;
+      for (const n of notes) {
+        const t = c.currentTime + n.at;
         const osc = c.createOscillator();
         const gain = c.createGain();
-        osc.type = 'square';
-        osc.frequency.value = freq;
+        osc.type = n.wave;
+        osc.frequency.value = n.freq;
         gain.gain.setValueAtTime(0.0001, t);
-        gain.gain.exponentialRampToValueAtTime(0.9, t + 0.01);
-        gain.gain.setValueAtTime(0.9, t + 0.13);
-        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        gain.gain.exponentialRampToValueAtTime(n.peak, t + 0.015);
+        if (n.hold) gain.gain.setValueAtTime(n.peak, t + 0.015 + n.hold);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + n.length);
         osc.connect(gain).connect(filter);
         osc.start(t);
-        osc.stop(t + 0.2);
-      };
-      for (const start of [0, 0.95]) {
-        burst(880, start);
-        burst(1175, start + 0.25);
-        burst(1568, start + 0.5);
+        osc.stop(t + n.length + 0.02);
       }
     } catch {
       /* no audio */
     }
   }
-  buzz([400, 150, 400, 150, 800]);
+  if (vibrate) buzz([400, 150, 400, 150, 800]);
 }

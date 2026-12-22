@@ -17,6 +17,7 @@ import {
 } from '../lib/timer';
 import { startPreset } from '../lib/exerciseTimer';
 import { useTimer, useTimerPrefs } from '../timerContext';
+import { AlarmChoice } from './AlarmChoice';
 import { SavedTimersIcon, TimerIcon } from '../icons';
 import { Chips, Field, Icon, NumInput, Page, Sheet, parseDuration, useFeedback } from '../ui';
 
@@ -273,6 +274,7 @@ function Options({ onClose }: { onClose: () => void }) {
         <Toggle label="Spoken cues" on={prefs.voice} onChange={(voice) => setPrefs({ voice })} />
         <Toggle label="Halfway beep" hint="In work phases of 20 seconds or more" on={prefs.halfway} onChange={(halfway) => setPrefs({ halfway })} />
       </div>
+      {prefs.sound && <AlarmChoice />}
     </Sheet>
   );
 }
