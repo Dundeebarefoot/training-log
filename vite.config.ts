@@ -30,9 +30,9 @@ export default defineConfig(({ command }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Heft',
-        short_name: 'Heft',
-        description: 'Heft, a personal training log: spaces, routines, programmes and timers.',
+        name: 'Hoick',
+        short_name: 'Hoick',
+        description: 'Hoick, a personal training log: spaces, routines, programmes and timers.',
         start_url: '.',
         scope: '.',
         display: 'standalone',

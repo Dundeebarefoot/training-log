@@ -1,4 +1,4 @@
-# Heft — house rules
+# Hoick — house rules
 
 A phone-first training log that installs to the home screen and works offline
 (Vite + React + TypeScript, data in IndexedDB through Dexie). What it does is
@@ -45,7 +45,7 @@ briefly in plain English, and keep the code simple and well commented.
   - add a new table to `TABLES` at the bottom of the file, or backup, restore
     and the tests that clear the database will miss it.
 - **The app was called Training Log until December 2026.** Only names people
-  see say Heft. The web address, the databases (`training-log`,
+  see say Hoick. The web address, the databases (`training-log`,
   `training-log-restore-point`) and the `app` mark inside backup files keep
   the old name: changing any of them would cut people off from their logs.
 - **Offline first.** Everything works with no connection. Nothing leaves the
