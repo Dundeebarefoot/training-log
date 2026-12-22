@@ -3,12 +3,12 @@
 Last updated 22 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built, not published: Week A and Week B
+## Published 22 December 2026 (commit `afdb433`): Week A and Week B
 
-Built 22 December 2026 on `further-development`
-(`docs/plans/week-a-b.md`). Checked in the dev preview at 375 px and 1200 px,
-some screens in dark mode too; 430 tests and the build pass. Not on the phone. To try once it is
-published:
+Published with the owner's say-so; the publish run passed
+(`docs/plans/week-a-b.md`). Reopen the app once; Settings should end
+"· afdb433". Checked in the dev preview at 375 px and 1200 px,
+some screens in dark mode too; 430 tests and the build pass. Not on the phone. To try:
 
 - Plan: tap "+" beside the Week tab. Is Week B a copy, and does moving a
   routine there leave Week A alone?

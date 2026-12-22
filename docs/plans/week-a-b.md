@@ -2,7 +2,7 @@
 
 Planned and **built 22 December 2026** on `further-development`, from the
 owner's idea: a "Week A, Week B" option, at the top like tabs on a file.
-Not published.
+Published the same day (`afdb433`) with the owner's say-so.
 
 ## What it does
 
