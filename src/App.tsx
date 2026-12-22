@@ -18,6 +18,7 @@ import Review from './screens/Review';
 import { useCloseStale } from './useCloseStale';
 import { useUpdateCheck } from './useUpdateCheck';
 import { ExerciseDetail, ExerciseList } from './screens/Exercises';
+import { ClassicList, ClassicScreen } from './screens/Classics';
 import TimerScreen, { SavedTimers } from './screens/TimerScreen';
 import { Library, NoteScreen } from './screens/Library';
 import Settings from './screens/Settings';
@@ -146,6 +147,8 @@ function AppRoutes() {
       <Route path="/workout/:id" element={<WorkoutScreen />} />
       <Route path="/workout/:id/exercise/:itemId" element={<ExerciseScreen />} />
       <Route path="/review" element={<Review />} />
+      <Route path="/classics" element={<ClassicList />} />
+      <Route path="/classics/:key" element={<ClassicScreen />} />
       <Route path="/exercises" element={<ExerciseList />} />
       <Route path="/exercise/:id" element={<ExerciseDetail />} />
       <Route path="/history" element={<History />} />

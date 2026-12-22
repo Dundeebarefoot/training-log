@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid, type Note, type NoteKind } from '../db/schema';
 import { useAskClaude } from '../actions';
+import { wholeLibrary } from '../lib/library';
 import { Field, Icon, Note as InfoNote, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 
 /** Turns bare http(s) addresses into links; everything else stays text. */
@@ -92,7 +93,7 @@ function NoteForm({ note, kind, onClose }: { note?: Note; kind: NoteKind; onClos
 
 export function Library() {
   const notes = useLiveQuery(() => db.notes.orderBy('order').toArray(), []);
-  const exerciseCount = useLiveQuery(() => db.exercises.count(), []) ?? 0;
+  const exerciseCount = useLiveQuery(async () => wholeLibrary(await db.exercises.toArray()).length, []);
   const [adding, setAdding] = useState<NoteKind>();
   const ask = useAskClaude();
   if (!notes) return null;
@@ -106,6 +107,13 @@ export function Library() {
           <div className="grow">
             <div className="title">Exercises</div>
             <div className="sub">{exerciseCount}</div>
+          </div>
+          {Icon.chevRight}
+        </Link>
+        <Link to="/classics" className="row">
+          {Icon.plan}
+          <div className="grow">
+            <div className="title">Classic routines</div>
           </div>
           {Icon.chevRight}
         </Link>

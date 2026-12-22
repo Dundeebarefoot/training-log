@@ -1,5 +1,6 @@
 import type { Exercise } from '../db/schema';
 import { SUGGESTED_VIDEOS } from '../data/videos';
+import { builtInFor, nameKey } from './library';
 
 const isVideo = (url: string): boolean => /(^|\.)(youtube\.com|youtu\.be|vimeo\.com)$/i.test(hostOf(url));
 
@@ -19,16 +20,26 @@ export function cleanUrl(raw?: string): string | undefined {
   return hostOf(url).includes('.') ? url : undefined;
 }
 
-const key = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const SUGGESTED = new Map(Object.entries(SUGGESTED_VIDEOS).map(([name, url]) => [nameKey(name), url]));
 
-const SUGGESTED = new Map(Object.entries(SUGGESTED_VIDEOS).map(([name, url]) => [key(name), url]));
+/** The suggested video under any of the names an exercise goes by. */
+function suggestedFor(e: { name: string; libraryId?: string }): string | undefined {
+  const own = SUGGESTED.get(nameKey(e.name));
+  if (own) return own;
+  const twin = builtInFor(e);
+  for (const name of twin ? [twin.name, ...twin.otherNames] : []) {
+    const url = SUGGESTED.get(nameKey(name));
+    if (url) return url;
+  }
+  return undefined;
+}
 
 /**
  * The video to show for an exercise: the one saved on it, else a video among its links,
  * else the suggestion that ships with the app for that exercise name.
  */
-export function videoFor(e: Pick<Exercise, 'name' | 'video' | 'links'>): string | undefined {
-  return e.video ?? e.links.find((l) => isVideo(l.url))?.url ?? SUGGESTED.get(key(e.name));
+export function videoFor(e: Pick<Exercise, 'name' | 'video' | 'links' | 'libraryId'>): string | undefined {
+  return e.video ?? e.links.find((l) => isVideo(l.url))?.url ?? suggestedFor(e);
 }
 
 /** A search to run when there is no video yet. */

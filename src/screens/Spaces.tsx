@@ -6,7 +6,7 @@ import { guessSpaceIcon, knownSpaceIcon, spaceIconOf, type SpaceIconKey } from '
 import { isoDate, relativeDay } from '../lib/dates';
 import { SPACE_ICON_OPTIONS, SpaceIcon } from '../icons';
 import { Field, Icon, IconPicker, MultiChips, SectionTitle, Sheet } from '../ui';
-import { EQUIPMENT, equipmentLabel, knownEquipment, type EquipmentKey } from '../lib/equipment';
+import { EQUIPMENT, equipmentLabel, kitOf, type EquipmentKey } from '../lib/equipment';
 import { displayColour } from '../lib/colours';
 import { PAPERS, paperFor, paperStyle } from '../lib/paper';
 
@@ -20,7 +20,7 @@ export function SpaceForm({ space, onClose }: { space?: Space; onClose: () => vo
   const [icon, setIcon] = useState<SpaceIconKey | undefined>(knownSpaceIcon(space?.icon));
   const shown = icon ?? guessSpaceIcon(name);
   // Undefined: not said yet, so nothing is filtered. A list, even an empty one, filters.
-  const [kit, setKit] = useState<EquipmentKey[] | undefined>(space?.equipment ? knownEquipment(space.equipment) : undefined);
+  const [kit, setKit] = useState<EquipmentKey[] | undefined>(kitOf(space));
   const save = async () => {
     const n = name.trim();
     if (!n) return;

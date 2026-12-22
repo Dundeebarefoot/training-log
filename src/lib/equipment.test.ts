@@ -57,6 +57,13 @@ describe('what a space can do', () => {
     expect(missingIn(bird, { equipment: [] })).toEqual([]);
   });
 
+  it('takes "All of it" from when the list was shorter to mean everything', () => {
+    const old = ['kettlebell', 'dumbbell', 'barbell', 'bench', 'pullup', 'rings', 'bands', 'clubs', 'cable', 'machine', 'bike', 'rower', 'treadmill', 'pool'];
+    const trap = { name: 'Trap bar deadlift', needs: ['trapbar'] };
+    expect(missingIn(trap, { equipment: old })).toEqual([]);
+    expect(missingIn(trap, { equipment: old.slice(1) })).toEqual(['trapbar']);
+  });
+
   it('lists kit in words', () => {
     expect(kitList(['barbell'])).toBe('Barbell');
     expect(kitList(['barbell', 'bench'])).toBe('Barbell and bench');

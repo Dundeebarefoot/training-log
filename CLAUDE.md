@@ -74,7 +74,11 @@ briefly in plain English, and keep the code simple and well commented.
 - `src/db` — schema, history queries, backup import and export
 - `src/lib` — pure logic with tests
 - `src/screens` — one file per screen
-- `src/data` — suggested exercise videos
+- `src/data` — what comes with the app: the exercises (`exercises.ts`, one a
+  line, explained at its top), the classic routines (`routines.ts`) and the
+  suggested videos. None of it is in the database: using or changing a built-in
+  exercise or routine makes the user's own copy (`ownExercise`, `addClassic` in
+  `src/actions.ts`)
 - `src/ui.tsx`, `src/charts.tsx`, `src/icons.tsx` — shared components
 - `src/timerContext.tsx`, `src/trackContext.tsx` — the running timer and the
   GPS recording

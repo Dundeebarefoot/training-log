@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, MEASURE_LABEL, uid, type ComplexPart, type Exercise, type Link as ExLink, type Measure } from '../db/schema';
 import {
@@ -13,7 +13,10 @@ import {
 import { niceDate } from '../lib/dates';
 import { buildExerciseContext } from '../lib/claude';
 import { loggedLine } from '../lib/method';
-import { useAskClaude } from '../actions';
+import { ownExercise, useAskClaude } from '../actions';
+import { builtInById, builtInFor, findExercises, isBuiltIn, isFiltering, wholeLibrary, worksOf } from '../lib/library';
+import { MUSCLE_KEYS, muscleLabel, muscleList } from '../lib/muscles';
+import { ExerciseFilter, ExerciseRows, SomeRows, useFilter } from './ExerciseFilter';
 import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCategory } from '../lib/categories';
 import { MOVEMENTS, MOVEMENT_LABEL, guessedMovementOf, movementOf } from '../lib/movement';
 import { canUseBodyWeight, guessBodyweight, shownAs, usesBodyWeight, type ShownAs } from '../lib/bodyweight';
@@ -39,14 +42,24 @@ function recallOpen(): ExerciseCategory[] {
   }
 }
 
+/** The search on the Exercises screen, kept while the app is open so Back from an exercise returns to it. */
+let lastSearch = '';
+
+/** Every exercise, your own and the built-in ones: by section, or narrowed by a search, body part or kit. */
 export function ExerciseList() {
   const nav = useNavigate();
-  const exercises = useLiveQuery(() => db.exercises.orderBy('name').toArray(), []);
-  const [q, setQ] = useState('');
+  const own = useLiveQuery(() => db.exercises.toArray(), []);
+  const exercises = useMemo(() => (own ? wholeLibrary(own) : []), [own]);
+  const [q, setSearch] = useState(lastSearch);
+  const [filter, setFilter] = useFilter('exercises');
   const [open, setOpen] = useState(recallOpen);
-  if (!exercises) return null;
-  const needle = q.trim().toLowerCase();
-  const shown = exercises.filter((e) => e.name.toLowerCase().includes(needle));
+  const needle = q.trim();
+  const found = useMemo(() => findExercises(exercises, needle, filter), [exercises, needle, filter]);
+  if (!own) return null;
+  const setQ = (text: string) => {
+    lastSearch = text;
+    setSearch(text);
+  };
   const sections = CATEGORIES.map((c) => ({ c, list: exercises.filter((e) => categoryOf(e) === c) })).filter(
     (s) => s.list.length,
   );
@@ -62,7 +75,7 @@ export function ExerciseList() {
   };
 
   const add = async () => {
-    const name = q.trim() || 'New exercise';
+    const name = needle || 'New exercise';
     const e: Exercise = { id: uid(), name, measure: 'weight_reps', category: guessCategory(name), links: [] };
     await db.exercises.add(e);
     nav(`/exercise/${e.id}?edit=1`);
@@ -72,7 +85,7 @@ export function ExerciseList() {
     <Link key={e.id} to={`/exercise/${e.id}`} className="row">
       <div className="grow">
         <div className="title">{e.name}</div>
-        <div className="sub">{[e.equipment, MEASURE_LABEL[e.measure]].filter(Boolean).join(' · ')}</div>
+        <div className="sub">{muscleList(worksOf(e).main) || MEASURE_LABEL[e.measure]}</div>
       </div>
       {Icon.chevRight}
     </Link>
@@ -89,11 +102,9 @@ export function ExerciseList() {
       }
     >
       <input className="input" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-      {needle ? (
-        <div className="card flush">
-          {shown.map(row)}
-          {!shown.length && <div className="empty">No matches.</div>}
-        </div>
+      <ExerciseFilter value={filter} onChange={setFilter} />
+      {needle || isFiltering(filter) ? (
+        <ExerciseRows key={JSON.stringify([needle, filter])} main={found.main} also={found.also} row={row} />
       ) : (
         sections.map(({ c, list }) => {
           const isOpen = open.includes(c);
@@ -106,12 +117,11 @@ export function ExerciseList() {
                 <span className="badge">{list.length}</span>
                 <span className={`chev${isOpen ? ' open' : ''}`}>{Icon.chevDown}</span>
               </button>
-              {isOpen && list.map(row)}
+              {isOpen && <SomeRows list={list} row={row} />}
             </div>
           );
         })
       )}
-      {!exercises.length && <div className="empty">No exercises yet. They appear here as you build routines.</div>}
     </Page>
   );
 }
@@ -335,6 +345,27 @@ function EditForm({ exercise, onClose }: { exercise: Exercise; onClose: () => vo
           </span>
         )}
       </div>
+      <div className="field">
+        <span>Works mainly</span>
+        <MultiChips
+          ariaLabel="Works mainly"
+          options={MUSCLE_KEYS}
+          value={worksOf(e).main}
+          // A body part is one or the other, so picking it here takes it off "Also works".
+          onChange={(muscles) => set({ muscles, also: worksOf(e).also.filter((m) => !muscles.includes(m)) })}
+          label={muscleLabel}
+        />
+      </div>
+      <div className="field">
+        <span>Also works</span>
+        <MultiChips
+          ariaLabel="Also works"
+          options={MUSCLE_KEYS}
+          value={worksOf(e).also}
+          onChange={(also) => set({ also, muscles: worksOf(e).main.filter((m) => !also.includes(m)) })}
+          label={muscleLabel}
+        />
+      </div>
       <Field label="Equipment note">
         <input value={e.equipment ?? ''} placeholder="2 × 16 kg kettlebells" onChange={(ev) => set({ equipment: ev.target.value })} />
       </Field>
@@ -379,7 +410,11 @@ export function ExerciseDetail() {
   const [editing, setEditing] = useState(() => new URLSearchParams(window.location.hash.split('?')[1]).has('edit'));
 
   const data = useLiveQuery(async () => {
-    const exercise = await db.exercises.get(id);
+    const builtIn = isBuiltIn({ id }) ? builtInById(id) : undefined;
+    // Once you have your own copy of a built-in exercise, that is the one to show.
+    const mine = builtIn && (await db.exercises.toArray()).find((x) => builtInFor(x)?.libraryId === builtIn.libraryId);
+    if (mine) return { exercise: mine, movedTo: mine.id };
+    const exercise = builtIn ?? (await db.exercises.get(id));
     if (!exercise) return { exercise: null };
     const [history, routines, spaces, bw] = await Promise.all([
       exerciseHistory(db, exercise),
@@ -399,7 +434,16 @@ export function ExerciseDetail() {
       </Page>
     );
   }
+  if (data.movedTo) return <Navigate to={`/exercise/${data.movedTo}`} replace />;
   const { exercise: e, history = [], used = [], spaces = [], bodyWeight } = data;
+
+  const builtIn = isBuiltIn(e);
+  const works = worksOf(e);
+  // Changing a built-in exercise makes it one of your own first; the screen then moves to the copy.
+  const edit = async () => {
+    if (builtIn) await ownExercise(e);
+    setEditing(true);
+  };
 
   const remove = async () => {
     if (used.length) {
@@ -427,7 +471,7 @@ export function ExerciseDetail() {
       title={e.name}
       back
       actions={
-        <button className="icon-btn" aria-label="Edit exercise" onClick={() => setEditing(true)}>
+        <button className="icon-btn" aria-label="Edit exercise" onClick={() => void edit()}>
           {Icon.pencil}
         </button>
       }
@@ -443,6 +487,13 @@ export function ExerciseDetail() {
           </Link>
         ))}
       </div>
+
+      {works.main.length > 0 && (
+        <p className="works">
+          <b>{muscleList(works.main)}</b>
+          {works.also.length > 0 && <span className="sub"> · also {muscleList(works.also).toLowerCase()}</span>}
+        </p>
+      )}
 
       {(e.cues || e.adjustments || e.links.length > 0 || e.parts?.length) && (
         <div className="card stack">
@@ -497,11 +548,13 @@ export function ExerciseDetail() {
         {!history.length && <div className="empty">Not logged yet.</div>}
       </div>
 
-      <button className="btn ghost danger" onClick={remove}>
-        Delete this exercise
-      </button>
+      {!builtIn && (
+        <button className="btn ghost danger" onClick={remove}>
+          Delete this exercise
+        </button>
+      )}
 
-      {editing && <EditForm exercise={e} onClose={() => setEditing(false)} />}
+      {editing && !builtIn && <EditForm key={e.id} exercise={e} onClose={() => setEditing(false)} />}
     </Page>
   );
 }

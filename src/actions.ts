@@ -5,6 +5,8 @@ import { lastItemFor, slotKey } from './db/queries';
 import { withDay, withoutDay } from './lib/planning';
 import { daysChange, daysIn, daysOn, letterOf, readWeeks, setLetter, WEEKS_KEY, type WeekLetter, type WeekStart } from './lib/weeks';
 import { isoDate, weekStart, weekdayIndex } from './lib/dates';
+import { builtInById, builtInFor, isBuiltIn } from './lib/library';
+import type { Classic } from './data/routines';
 import { activityOf, type ActivityKey } from './lib/activities';
 import type { TimerSpec } from './lib/timer';
 import { CLAUDE_URL_KEY, copyText, normaliseClaudeUrl } from './lib/claude';
@@ -53,6 +55,49 @@ interface StartArgs {
    * set up as it was last time (`itemFor`). No routine is made, so it never reaches the week.
    */
   exercise?: Exercise;
+}
+
+/**
+ * Your own copy of an exercise, ready to put in a routine, log or change. One of your own comes
+ * straight back. A built-in one is copied into your exercises the first time; after that (or if you
+ * already have it under another name) the copy you have is used.
+ */
+export async function ownExercise(e: Exercise): Promise<Exercise> {
+  const builtIn = isBuiltIn(e) ? builtInById(e.id) : undefined;
+  if (!builtIn) return e;
+  return db.transaction('rw', db.exercises, async () => {
+    const mine = (await db.exercises.toArray()).find((x) => builtInFor(x)?.libraryId === builtIn.libraryId);
+    if (mine) return mine;
+    const { otherNames: _otherNames, ...copy } = builtIn;
+    const added: Exercise = { ...copy, id: uid() };
+    await db.exercises.add(added);
+    return added;
+  });
+}
+
+/**
+ * Put a copy of a classic routine in a space (the first one, or a new "Home", when none is given):
+ * one routine for each of its sessions, on no days yet. Yours to change; the classic stays as it was.
+ */
+export async function addClassic(classic: Classic, spaceId?: string): Promise<{ spaceId: string; routineIds: string[] }> {
+  return db.transaction('rw', db.spaces, db.exercises, db.routines, async () => {
+    const space = spaceId ?? (await ensureSpace());
+    let order = await db.routines.where('spaceId').equals(space).count();
+    const routineIds: string[] = [];
+    for (const session of classic.sessions) {
+      const items: RoutineItem[] = [];
+      for (const { exercise: name, ...target } of session.items) {
+        const builtIn = builtInFor({ name });
+        if (!builtIn) continue; // A test checks every name, so this never happens.
+        const own = await ownExercise(builtIn);
+        items.push({ id: uid(), exerciseId: own.id, ...target, eachSide: own.unilateral || undefined });
+      }
+      const r: Routine = { id: uid(), spaceId: space, name: session.name, activity: classic.activity, logStyle: 'sets', description: classic.how, items, order: order++ };
+      await db.routines.add(r);
+      routineIds.push(r.id);
+    }
+    return { spaceId: space, routineIds };
+  });
 }
 
 /** One routine item for an exercise, set up as it was last used, else 3 sets. */

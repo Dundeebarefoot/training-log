@@ -142,6 +142,10 @@ export default function SpaceScreen() {
             </div>
           ))}
           {!routines.length && <div className="empty">No routines yet.</div>}
+          <Link to={`/classics?space=${id}`} className="row quiet-row">
+            <div className="grow">Start from a classic</div>
+            {Icon.chevRight}
+          </Link>
         </div>
 
         {/* "Quick session" sat beside this until 2 December 2026; now it has the row to itself. */}

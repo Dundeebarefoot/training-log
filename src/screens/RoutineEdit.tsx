@@ -1,19 +1,21 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, MEASURE_LABEL, uid, type Exercise, type ExerciseMethod, type Measure, type Routine, type RoutineItem } from '../db/schema';
 import { recentExercises } from '../db/queries';
-import { CATEGORY_LABEL, categoryOf, guessCategory } from '../lib/categories';
-import { MOVEMENTS, MOVEMENT_LABEL, movementOf, type Movement } from '../lib/movement';
+import { guessCategory } from '../lib/categories';
+import { builtInFor, findExercises, isFiltering, nameKey, wholeLibrary, worksOf } from '../lib/library';
+import { muscleList } from '../lib/muscles';
 import { linkAbove, normaliseGroups, updateRoutine } from '../lib/logging';
 import { routineCopy, withDay, withoutDay } from '../lib/planning';
 import { daysChange, daysIn, WEEK_LETTERS, type WeekLetter } from '../lib/weeks';
 import { kitList, missingIn } from '../lib/equipment';
-import { Chips, Field, Icon, IconPicker, Note, Page, SectionTitle, Sheet, useFeedback } from '../ui';
+import { Chips, Field, Icon, IconPicker, Note, Page, SectionTitle, Sheet, useBusy, useFeedback } from '../ui';
 import { activityLabel, guessActivity, knownActivity, pictureOf } from '../lib/activities';
 import { ACTIVITY_OPTIONS, ActivityIcon, ExercisePicture } from '../icons';
 import RoutineTable from './RoutineTable';
-import { getWeeks, makeFullRoutine } from '../actions';
+import { getWeeks, makeFullRoutine, ownExercise } from '../actions';
+import { ExerciseFilter, ExerciseRows, useFilter } from './ExerciseFilter';
 import { displayColour } from '../lib/colours';
 import { formatOf, isTimed, itemLine, ladderFits } from '../lib/method';
 import { FormatFields } from './FormatSheet';
@@ -24,12 +26,13 @@ const WEEKDAY_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'S
 /** What a dragged exercise carries, so the routine table can tell it from a dragged row. */
 export const EXERCISE_DRAG = 'application/x-exercise-id';
 
-/** How many exercises the picker's Recent chip lists. */
+/** How many exercises the picker's Recent list shows. */
 const RECENT = 10;
 
 /**
- * The exercise list with search, Recent and movement groups, and the space's kit filter. Used in the phone's
- * picker sheet and, on a wide window, as the library column beside a routine.
+ * Every exercise, your own and the built-in ones, with search, body part and kit filters, and the space's
+ * kit. Used in the phone's picker sheet and, on a wide window, as the library column beside a routine.
+ * It opens on Recent. A built-in exercise is copied into your own as it is picked.
  */
 export function ExerciseBrowser({
   onPick,
@@ -44,42 +47,70 @@ export function ExerciseBrowser({
   /** As a library column: rows can be dragged into the routine, and link to their details. */
   panel?: boolean;
 }) {
-  const exercises = useLiveQuery(() => db.exercises.orderBy('name').toArray(), []) ?? [];
+  const own = useLiveQuery(() => db.exercises.toArray(), []);
+  const exercises = useMemo(() => (own ? wholeLibrary(own) : []), [own]);
   const recent = useLiveQuery(() => recentExercises(db, RECENT), []);
   const space = useLiveQuery(() => (spaceId ? db.spaces.get(spaceId) : undefined), [spaceId]);
   const [q, setQ] = useState('');
   const [measure, setMeasure] = useState<Measure>('weight_reps');
-  const [chosen, setChosen] = useState<'recent' | Movement>();
+  const [filter, setFilter] = useFilter(panel ? 'panel' : undefined);
   const [showAll, setShowAll] = useState(false);
-  const needle = q.trim().toLowerCase();
-  const filtering = !!space?.equipment;
+  const { busy, run } = useBusy();
+  const needle = q.trim();
+  // Kit picked in the filter is what you have to hand, so it is used instead of the space's.
+  const filtering = !!space?.equipment && !filter.kit.length;
   const possible = (e: Exercise) => !missingIn(e, space).length;
-  const usable = filtering && !showAll ? exercises.filter(possible) : exercises;
-  // Recent, then each group with anything in it. It opens on the first: Recent once something is logged.
-  const groups = [
-    ...(recent?.some((e) => usable.some((u) => u.id === e.id)) ? (['recent'] as const) : []),
-    ...MOVEMENTS.filter((m) => usable.some((e) => movementOf(e) === m)),
-  ];
-  const group = chosen && groups.includes(chosen) ? chosen : groups[0];
-  // Typing searches everything; otherwise the group narrows the list.
-  const found = (list: Exercise[]) => {
-    if (needle) return list.filter((e) => e.name.toLowerCase().includes(needle));
-    if (!recent) return []; // Still loading: no flash of another group.
-    if (group === 'recent') return recent.flatMap((r) => list.find((e) => e.id === r.id) ?? []);
-    return list.filter((e) => movementOf(e) === group);
-  };
-  const matches = found(usable);
-  const heldBack = filtering && !showAll ? found(exercises).length - matches.length : 0;
-  const exact = exercises.some((e) => e.name.toLowerCase() === needle);
+  const found = useMemo(() => findExercises(exercises, needle, filter), [exercises, needle, filter]);
+  const usable = (list: Exercise[]) => (filtering && !showAll ? list.filter(possible) : list);
+  const main = usable(found.main);
+  const also = usable(found.also);
+  const heldBack = found.main.length + found.also.length - main.length - also.length;
+  const shownRecent = needle || isFiltering(filter) ? [] : usable(recent ?? []);
+  // Already here under this name or another: nothing to create.
+  const exact = !!builtInFor({ name: needle }) || exercises.some((e) => nameKey(e.name) === nameKey(needle));
 
+  const pick = run(async (e: Exercise) => onPick(await ownExercise(e)));
   const create = async () => {
-    const name = q.trim();
-    const e: Exercise = { id: uid(), name, measure, category: guessCategory(name), links: [] };
+    const e: Exercise = { id: uid(), name: needle, measure, category: guessCategory(needle), links: [] };
     await db.exercises.add(e);
     onPick(e);
     setQ('');
   };
 
+  const row = (e: Exercise) => {
+    const missing = filter.kit.length ? [] : missingIn(e, space);
+    const text = (
+      <div className="grow">
+        <div className="title">{e.name}</div>
+        <div className="sub">{missing.length ? `Needs ${kitList(missing).toLowerCase()}` : muscleList(worksOf(e).main) || MEASURE_LABEL[e.measure]}</div>
+      </div>
+    );
+    return panel ? (
+      <div
+        key={e.id}
+        className={`row tools lib-row${missing.length ? ' unavailable' : ''}`}
+        draggable
+        title="Drag into the routine, or + to add it at the end"
+        onDragStart={(ev) => {
+          ev.dataTransfer.setData(EXERCISE_DRAG, e.id);
+          ev.dataTransfer.effectAllowed = 'copy';
+        }}
+      >
+        <Link to={`/exercise/${e.id}`} className="grow" draggable={false}>
+          {text}
+        </Link>
+        <button className="icon-btn sm" disabled={busy} aria-label={`Add ${e.name} to the routine`} onClick={() => void pick(e)}>
+          {Icon.plus}
+        </button>
+      </div>
+    ) : (
+      <button key={e.id} className={`row${missing.length ? ' unavailable' : ''}`} disabled={busy} onClick={() => void pick(e)}>
+        {text}
+      </button>
+    );
+  };
+
+  if (!own || !recent) return null; // Still loading: no flash of another list.
   return (
     <>
       <input
@@ -89,18 +120,32 @@ export function ExerciseBrowser({
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      {!needle && recent && groups.length > 1 && (
-        <Chips
-          className="scroll"
-          options={groups}
-          value={group}
-          onChange={(g) => g && setChosen(g)}
-          label={(g) => (g === 'recent' ? 'Recent' : MOVEMENT_LABEL[g])}
-        />
+      <ExerciseFilter value={filter} onChange={setFilter} />
+      {filtering && space && (
+        <button type="button" className="kit-filter" onClick={() => setShowAll((v) => !v)}>
+          {showAll
+            ? `Showing all. Show only ${space.name} kit`
+            : `Only what ${space.name} has kit for${heldBack ? `. Show ${heldBack} more` : ''}`}
+        </button>
       )}
+      {shownRecent.length > 0 && (
+        <>
+          <div className="group-label">Recent</div>
+          <div className="card flush">{shownRecent.map(row)}</div>
+          <div className="group-label">All</div>
+        </>
+      )}
+      <ExerciseRows
+        // A new search or filter starts again at the top of its list.
+        key={JSON.stringify([needle, filter])}
+        main={main}
+        also={also}
+        row={row}
+        empty={heldBack ? `No matches with the kit in ${space?.name}.` : 'No matches.'}
+      />
       {needle && !exact && (
         <div className="card stack">
-          <span className="sub">Create “{q.trim()}”, measured by:</span>
+          <span className="sub">Create “{needle}”, measured by:</span>
           <Chips
             options={Object.keys(MEASURE_LABEL) as Measure[]}
             value={measure}
@@ -112,52 +157,6 @@ export function ExerciseBrowser({
           </button>
         </div>
       )}
-      {filtering && space && (
-        <button type="button" className="kit-filter" onClick={() => setShowAll((v) => !v)}>
-          {showAll
-            ? `Showing all. Show only ${space.name} kit`
-            : `Only what ${space.name} has kit for${heldBack ? `. Show ${heldBack} more` : ''}`}
-        </button>
-      )}
-      <div className="card flush">
-        {matches.map((e) => {
-          const missing = missingIn(e, space);
-          const text = (
-            <div className="grow">
-              <div className="title">{e.name}</div>
-              <div className="sub">
-                {missing.length
-                  ? `Needs ${kitList(missing).toLowerCase()}`
-                  : [CATEGORY_LABEL[categoryOf(e)], MEASURE_LABEL[e.measure]].join(' · ')}
-              </div>
-            </div>
-          );
-          return panel ? (
-            <div
-              key={e.id}
-              className={`row tools lib-row${missing.length ? ' unavailable' : ''}`}
-              draggable
-              title="Drag into the routine, or + to add it at the end"
-              onDragStart={(ev) => {
-                ev.dataTransfer.setData(EXERCISE_DRAG, e.id);
-                ev.dataTransfer.effectAllowed = 'copy';
-              }}
-            >
-              <Link to={`/exercise/${e.id}`} className="grow" draggable={false}>
-                {text}
-              </Link>
-              <button className="icon-btn sm" aria-label={`Add ${e.name} to the routine`} onClick={() => onPick(e)}>
-                {Icon.plus}
-              </button>
-            </div>
-          ) : (
-            <button key={e.id} className={`row${missing.length ? ' unavailable' : ''}`} onClick={() => onPick(e)}>
-              {text}
-            </button>
-          );
-        })}
-        {!matches.length && !!heldBack && <div className="empty">{`No matches with the kit in ${space?.name}.`}</div>}
-      </div>
     </>
   );
 }

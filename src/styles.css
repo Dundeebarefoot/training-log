@@ -5589,3 +5589,72 @@ button.today-rest {
   font-size: var(--text-small);
   color: var(--muted);
 }
+
+/* ── Exercise filters ─────────────────────────────────────────
+   Two buttons side by side, Body part and Kit; the chips of the open one
+   take the full width underneath. A button in use is ink and can be cleared. */
+.filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.filter-btn {
+  display: flex;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.filter-btn.on {
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.filter-btn button {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.filter-open {
+  flex: 1;
+  min-width: 0;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3) 0 var(--sp-4);
+  font-weight: var(--weight-strong);
+}
+
+.filter-open span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-btn .filter-clear {
+  flex: none;
+  justify-content: center;
+  width: 42px;
+}
+
+.filter-panel {
+  grid-column: 1 / -1;
+}
+
+.filter-panel hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.works {
+  margin: 0;
+}

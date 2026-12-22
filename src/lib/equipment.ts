@@ -5,16 +5,34 @@ export const EQUIPMENT = [
   { key: 'kettlebell', label: 'Kettlebells' },
   { key: 'dumbbell', label: 'Dumbbells' },
   { key: 'barbell', label: 'Barbell' },
+  { key: 'ezbar', label: 'EZ bar' },
+  { key: 'trapbar', label: 'Trap bar' },
+  { key: 'landmine', label: 'Landmine' },
+  { key: 'plates', label: 'Weight plates' },
   { key: 'bench', label: 'Bench' },
+  { key: 'box', label: 'Box or step' },
   { key: 'pullup', label: 'Pull-up bar' },
+  { key: 'dipbars', label: 'Dip bars' },
   { key: 'rings', label: 'Rings or straps' },
   { key: 'bands', label: 'Bands' },
   { key: 'clubs', label: 'Clubs or maces' },
+  { key: 'abwheel', label: 'Ab wheel' },
+  { key: 'swissball', label: 'Swiss ball' },
+  { key: 'medball', label: 'Medicine ball' },
+  { key: 'sandbag', label: 'Sandbag' },
+  { key: 'sled', label: 'Sled' },
+  { key: 'battleropes', label: 'Battle ropes' },
+  { key: 'sliders', label: 'Sliders' },
+  { key: 'roller', label: 'Foam roller' },
+  { key: 'rope', label: 'Skipping rope' },
   { key: 'cable', label: 'Cable machine' },
   { key: 'machine', label: 'Weight machines' },
   { key: 'bike', label: 'Bike' },
   { key: 'rower', label: 'Rower' },
   { key: 'treadmill', label: 'Treadmill' },
+  { key: 'skierg', label: 'Ski machine' },
+  { key: 'elliptical', label: 'Cross-trainer' },
+  { key: 'stairs', label: 'Stair machine' },
   { key: 'pool', label: 'Pool' },
 ] as const;
 
@@ -63,13 +81,28 @@ export function guessNeeds(e: Guessable): EquipmentKey[] {
 export const needsOf = (e: Guessable & { needs?: string[] }): EquipmentKey[] =>
   e.needs ? knownEquipment(e.needs) : guessNeeds(e);
 
+/** The kit there was to tick before the list grew in December 2026. */
+const FIRST_KIT: readonly EquipmentKey[] = [
+  'kettlebell', 'dumbbell', 'barbell', 'bench', 'pullup', 'rings', 'bands', 'clubs', 'cable', 'machine', 'bike', 'rower', 'treadmill', 'pool',
+];
+
+/**
+ * The kit a space has; undefined when it has not been said. One ticked "All of it" when the list
+ * was shorter still means all of it, so nothing newly listed is held back there.
+ */
+export function kitOf(space: { equipment?: string[] } | undefined): EquipmentKey[] | undefined {
+  if (!space?.equipment) return undefined;
+  const kit = knownEquipment(space.equipment);
+  return kit.length === FIRST_KIT.length && FIRST_KIT.every((k) => kit.includes(k)) ? EQUIPMENT.map((e) => e.key) : kit;
+}
+
 /**
  * What an exercise needs that a space does not have. A space that has not said what it has
  * holds nothing back: every exercise is possible there.
  */
 export function missingIn(e: Guessable & { needs?: string[] }, space: { equipment?: string[] } | undefined): EquipmentKey[] {
-  if (!space?.equipment) return [];
-  return needsOf(e).filter((k) => !space.equipment!.includes(k));
+  const kit = kitOf(space);
+  return kit ? needsOf(e).filter((k) => !kit.includes(k)) : [];
 }
 
 /** "Barbell and bench". */

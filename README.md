@@ -10,7 +10,7 @@ A phone-first training log that installs to the home screen and works offline.
 - **GPS tracking** for runs, walks and rides: a live map (Leaflet and OpenStreetMap), time, distance, pace and splits, with GPX import and export.
 - **Passes**: keep a gym entry code one tap from Today, with a scanner for QR codes and barcodes.
 - **Progress** and a **calendar** under Plan: weekly volume, records, personal bests and consistency.
-- **Library** for your own notes, exercises grouped into sections with technique videos, plus "Ask Claude" buttons that copy the relevant context and open your Claude Project.
+- **Library** for your own notes, about 1,000 built-in exercises to filter by body part and kit (traps, with only kettlebells), classic routines to copy and change, plus "Ask Claude" buttons that copy the relevant context and open your Claude Project.
 
 ## Where your data lives
 
@@ -73,7 +73,7 @@ Pushing to `main` builds and publishes to GitHub Pages through `.github/workflow
 - `src/db` — database schema, history queries, backup import/export
 - `src/lib` — pure logic with tests: dates, timer recipes, set logging, route maths, planning, statistics, scanning
 - `src/screens` — one file per screen
-- `src/data` — suggested exercise videos
+- `src/data` — the built-in exercises, classic routines and suggested videos
 - `src/ui.tsx`, `src/charts.tsx` — shared components and charts
 - `src/timerContext.tsx`, `src/trackContext.tsx` — the running timer and the GPS recording
 - `src/sync.ts`, `src/actions.ts` — sync configuration and data actions

@@ -5,6 +5,7 @@ import { guessCategory, type ExerciseCategory } from '../lib/categories';
 import { guessActivity, guessSpaceIcon, type ActivityKey, type ExercisePictureKey, type SpaceIconKey } from '../lib/activities';
 import type { EquipmentKey } from '../lib/equipment';
 import type { Movement } from '../lib/movement';
+import type { Muscle } from '../lib/muscles';
 import { DEFAULT_TIMERS, type TimerSpec } from '../lib/timer';
 
 /** How an exercise is measured, which decides the inputs shown when logging a set. */
@@ -76,6 +77,15 @@ export interface Exercise {
   unilateral?: boolean;
   /** The kit it needs, when chosen; otherwise it is guessed from the name and section. */
   needs?: EquipmentKey[];
+  /**
+   * The body parts it works mainly, and the ones it also works. When not chosen, they are those of
+   * the built-in exercise it matches, else a guess (`src/lib/library.ts`). Optional and not indexed:
+   * no new database version.
+   */
+  muscles?: Muscle[];
+  also?: Muscle[];
+  /** The built-in exercise this is a copy of, so it is still recognised after a new name. Optional, not indexed. */
+  libraryId?: string;
   /** What one round is made of, for an exercise measured in rounds. */
   parts?: ComplexPart[];
   /**

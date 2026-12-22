@@ -5,6 +5,8 @@ import { groupItems, insertItemAt, moveItemTo, normaliseGroups, ungroupItems, up
 import { formatLabel, formatOf, ladderFits } from '../lib/method';
 import { Icon } from '../ui';
 import { EXERCISE_DRAG } from './RoutineEdit';
+import { builtInById } from '../lib/library';
+import { ownExercise } from '../actions';
 import { FormatSheet } from './FormatSheet';
 
 /** What a dragged row carries, so a drop can tell a reorder from a new exercise. */
@@ -151,8 +153,8 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
     const exerciseId = e.dataTransfer.getData(EXERCISE_DRAG);
     if (rowId) void save(moveItemTo(items, rowId, at));
     else if (exerciseId) {
-      const ex = exerciseById.get(exerciseId);
-      if (ex) void save(insertItemAt(items, newItem(ex), at));
+      const ex = exerciseById.get(exerciseId) ?? builtInById(exerciseId);
+      if (ex) void ownExercise(ex).then((own) => save(insertItemAt(items, newItem(own), at)));
     }
     setDropAt(undefined);
     setArmed(undefined);

@@ -3,6 +3,25 @@
 Last updated 22 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## Published 22 December 2026: every exercise built in
+
+About 1,000 exercises come with the app, each with its kit and the body parts
+it works mainly and also (`src/data/exercises.ts`). They are not saved on the
+device: one is copied into your own exercises when you use or change it, and
+one you already had (under any of its names) stands in for the built-in one.
+Library → Exercises and every exercise picker have two filters, Body part and
+Kit. Picking kit means "only this", so Kettlebells leaves out what also needs a
+bench. The picker's Push, Pull, Legs… chips moved into Body part. Spaces can
+list 18 more kinds of kit. Library → Classic routines has 11 routines; "Add a
+copy" puts one in a space. The body parts were judged by Claude, not checked
+against a reference. Checked in the dev preview at 375 px and 1400 px. Not on
+the phone. To try:
+
+- Library → Exercises: Body part → Traps, Kit → Kettlebells. Right list?
+- Today "+" → Single exercise: is choosing still quick?
+- Library → Classic routines: add one, change it, start it.
+- Edit a space: tick any of the new kit it has.
+
 ## Published 22 December 2026: the app is called Hoick
 
 Published with the owner's say-so. The name people see and the icon (a
