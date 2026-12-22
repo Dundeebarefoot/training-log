@@ -219,7 +219,7 @@ elsewhere) was not in this build's brief. Note for whoever builds it:
 
 ### 4. Tidy
 
-- [ ] Remove the test row; README "Limits worth knowing" gets one line on
+- [x] (22 December 2026: replaced by a choice of alarm and volume, `src/lib/alarm.ts`; `sw-alarm.js` removed.) Remove the test row; README "Limits worth knowing" gets one line on
   rest alarms with the phone locked; STATUS.
 
 ## How it's checked

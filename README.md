@@ -48,6 +48,7 @@ Things to know:
 ## Limits worth knowing
 
 - **GPS needs the screen on.** A web app is only given positions while it is open and in front, so the screen is held awake during a recording. For a run with the phone locked in a pocket, record on a watch or another app and import the GPX file.
+- **Rest alarms need the screen on.** A locked phone can stop the alarm from sounding, so the app holds the screen on, dimmed to near black, while you rest.
 - **Changing codes cannot be stored.** A pass that a gym's app redraws every few seconds will not work from a saved copy; a fixed code or card number will.
 - **Suggested videos** were checked when added, but videos get taken down. Save your own link on an exercise to replace one.
 
