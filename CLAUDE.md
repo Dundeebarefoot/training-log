@@ -31,6 +31,11 @@ briefly in plain English, and keep the code simple and well commented.
   `npm test`, then `npm run build`, then publishes to GitHub Pages, and that
   is the copy on the phone. Do feature work on a branch. A failing test stops
   the publish.
+- **Merge your own finished work into `main`** (the owner, 22 December 2026):
+  they don't review pull requests, so don't leave one waiting. Merge once
+  `npm test` and `npm run build` pass and there are no conflicts, then say in
+  one line what changed. Ask first only if it deletes something that would be
+  hard to get back, or if you're unsure it's what they asked for.
 - **The database is `src/db/schema.ts`.** People have real logs on their
   devices, so:
   - to change the shape of the data, add a new `this.version(n+1)` with an

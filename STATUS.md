@@ -5,8 +5,14 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## Published 22 December 2026 (commit `1334082`): the app looks for updates itself
 
-Published with the owner's say-so. The owner's phone stayed on
-the 15 December version after a release. The browser only looks for a new
+Published with the owner's say-so. The real reason the owner's
+phone stayed on the 15 December version: the GitHub account was renamed to
+Dundeebarefoot between 15 and 22 December, which moved the app to
+https://dundeebarefoot.github.io/training-log/. The copy installed from the
+old address (now a 404) could never update, so it has to be installed again
+from the new one. Data does not move with it, and sync needs the new address
+allowed (`npx dexie-cloud whitelist https://dundeebarefoot.github.io`). The
+check below is still useful: the browser only looks for a new
 version when the app is opened afresh, and a phone brings the same page back
 from the background. Now the app also looks when it comes back on screen (at
 most every ten minutes) and when Settings is opened, but only on screens you
