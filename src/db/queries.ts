@@ -314,6 +314,23 @@ export function repsNumber(reps?: string): number | undefined {
   return m ? Number(m[0]) : undefined;
 }
 
+/**
+ * The time a routine asks for, in seconds: "30 s" and "30–60 s" → 30, "2 min" → 120, "1:30" → 90.
+ * Undefined unless the text plainly says a time, so a bare "10" is never taken for one.
+ */
+export function targetSeconds(target?: string): number | undefined {
+  const clock = target?.match(/(\d+):(\d{2})/);
+  if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
+  const m = target?.match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(s|secs?|seconds?|mins?|minutes?)\b/i);
+  return m ? Math.round(Number(m[1]) * (/^m/i.test(m[2]) ? 60 : 1)) : undefined;
+}
+
+/** The distance a routine asks for, in metres: "30 m" → 30, "1.5 km" → 1500. Undefined when it says none. */
+export function targetMetres(target?: string): number | undefined {
+  const m = target?.match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(m|metres?|km|kilometres?)\b/i);
+  return m ? Math.round(Number(m[1]) * (/^k/i.test(m[2]) ? 1000 : 1)) : undefined;
+}
+
 export function formatSeconds(total: number): string {
   const m = Math.floor(total / 60);
   const s = Math.round(total % 60);

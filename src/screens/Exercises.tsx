@@ -476,7 +476,7 @@ export function ExerciseDetail() {
         </button>
       }
     >
-      <div className="inline" style={{ marginTop: -8 }}>
+      <div className="inline">
         <span className="badge">{CATEGORY_LABEL[categoryOf(e)]}</span>
         <span className="badge">{MEASURE_LABEL[e.measure]}</span>
         {e.equipment && <span className="badge">{e.equipment}</span>}

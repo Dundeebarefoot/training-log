@@ -206,7 +206,7 @@ export function NoteScreen() {
         </button>
       }
     >
-      {note.author && <p className="muted" style={{ marginTop: -8 }}>{note.author}</p>}
+      {note.author && <p className="muted">{note.author}</p>}
       {/* The note's text, as a note: information to read, not an action. */}
       {note.body.trim() && <div className="note note-body">{renderBody(note.body)}</div>}
       <button className="btn primary" onClick={() => ask(() => context)}>

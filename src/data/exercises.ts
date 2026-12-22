@@ -685,7 +685,7 @@ Donkey calf raise | calves | | reps
 Tibialis raise | shins | | reps | Tib raise; Wall tibialis raise
 Broad jump | glutes, quads | hams, calves | reps | Standing long jump
 Tuck jump | quads, glutes | abs, calves, cardio | reps
-Lateral bound | glutes, outer | quads, calves | 1 reps | Skater jump
+Lateral bound | glutes, outer | quads, inner, calves | 1 reps | Skater jump
 Pogo hop | calves | shins, cardio | reps | Pogo jumps
 Single-leg hop | calves, quads | glutes | 1 reps
 `,
@@ -1189,7 +1189,7 @@ Reverse hyperextension on a bench | glutes, lowback | hams | reps
     movement: 'legs',
     list: `
 Box jump | quads, glutes | calves, hams | reps
-Lateral box jump | quads, outer | glutes, calves | reps
+Lateral box jump | quads, outer | glutes, inner, calves | reps
 Depth jump | quads, calves | glutes | reps
 Step-up | quads, glutes | hams, calves | 1 reps | Bodyweight step-up
 Lateral step-up | quads, outer | glutes | 1 reps
@@ -1523,7 +1523,7 @@ Single-leg skipping | cardio, calves | shins | 1 time
 Swimming | cardio | lats, shoulders, upback | dist | Swim; Front crawl; Freestyle swim
 Breaststroke | cardio, chest | inner, lats, shoulders | dist
 Backstroke | cardio, lats | upback, shoulders, glutes | dist
-Butterfly | cardio, lats | shoulders, abs, lowback | dist | Butterfly stroke
+Butterfly | cardio, lats | shoulders, chest, abs, lowback | dist | Butterfly stroke
 Pool kick set | cardio, hipflex | quads, glutes, abs | dist | Kickboard kick
 Water running | cardio | quads, hams, calves | time | Aqua jogging
 `,

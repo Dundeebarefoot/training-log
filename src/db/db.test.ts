@@ -14,6 +14,8 @@ import {
   programmeProgress,
   recentExercises,
   repsNumber,
+  targetMetres,
+  targetSeconds,
   slotDate,
   slotForDate,
   scheduleWeek,
@@ -412,6 +414,8 @@ describe('prescription parsing', () => {
   it('reads the low end of a rep range', () => {
     expect(repsNumber('8–12')).toBe(8);
     expect(repsNumber(undefined)).toBeUndefined();
+    expect(['30 s', '30–60 s', '2 min', '1:30', '10', '30 m', undefined].map(targetSeconds)).toEqual([30, 30, 120, 90, undefined, undefined, undefined]);
+    expect(['30 m', '20-40 m', '1.5 km', '10', '10 min', undefined].map(targetMetres)).toEqual([30, 20, 1500, undefined, undefined, undefined]);
   });
 });
 

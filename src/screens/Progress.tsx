@@ -23,7 +23,7 @@ const MEASURE: Record<MeasureKey, { label: string; unit?: string; of: (w: Week) 
   minutes: { label: 'Time', unit: 'min', of: (w) => w.minutes },
 };
 
-/** What the training adds up to: totals, week-by-week bars, the run of weeks trained, and bests. Shown in Review. */
+/** What the training adds up to: totals, week-by-week bars and bests. Shown in Review. */
 export function ProgressBody() {
   const today = isoDate();
   const [unit] = useDistanceUnit();
@@ -77,7 +77,6 @@ export function ProgressBody() {
     ...(s.avgRpe != null ? [{ value: s.avgRpe.toFixed(1), label: 'Average RPE' }] : []),
     ...(s.volume ? [{ value: formatVolume(s.volume), label: 'Volume lifted' }] : []),
     ...(s.metres ? [{ value: formatDistance(s.metres, unit), label: 'Distance tracked' }] : []),
-    { value: `${s.streak} week${s.streak === 1 ? '' : 's'}`, label: 'In a row' },
   ];
 
   return (

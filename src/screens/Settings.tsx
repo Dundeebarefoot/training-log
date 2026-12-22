@@ -91,7 +91,7 @@ function SyncCard({ onBackup }: { onBackup: () => Promise<void> }) {
           ? 'Syncs while the app is open and online. Use the same email on other devices.'
           : 'Sign in with the same email on each device to share your log. Until then, nothing leaves this device.'}
       </p>
-      {state?.phase === 'error' && state.error && <p className="sub">{state.error.message}</p>}
+      {signedIn && state?.phase === 'error' && state.error && <p className="sub">{state.error.message}</p>}
       {signedIn ? (
         <div className="grid-2">
           <button className="btn" onClick={() => db.cloud.sync().catch(() => toast('Could not sync just now.'))}>
@@ -230,7 +230,8 @@ export default function Settings() {
   const erase = async () => {
     const ok = await confirm({
       title: 'Erase everything?',
-      body: 'All spaces, routines, programmes, sessions and notes on this device are deleted. Export a backup first if you might want them back.',
+      // Signed in to sync, a deletion travels like any other change.
+      body: `All spaces, routines, programmes, sessions and notes on ${db.cloud?.currentUser.value.isLoggedIn ? 'all your synced devices' : 'this device'} are deleted. Export a backup first if you might want them back.`,
       action: 'Erase all data',
       danger: true,
     });

@@ -58,7 +58,7 @@ export function ClassicScreen() {
 
   return (
     <Page title={classic.name} back>
-      <p className="muted" style={{ marginTop: -8 }}>{classic.how}</p>
+      <p className="muted">{classic.how}</p>
       {classic.sessions.map((s) => (
         <div key={s.name} style={{ display: 'contents' }}>
           {classic.sessions.length > 1 && <SectionTitle>{s.name}</SectionTitle>}

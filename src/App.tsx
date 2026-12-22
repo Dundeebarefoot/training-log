@@ -60,7 +60,7 @@ const WIDE_TABS = [
   { to: '/plan', label: 'Plan', icon: Icon.plan, owns: /^\/(plan|programme\/|space\/|routine\/)/ },
   { to: '/review', label: 'Review', icon: Icon.chart, owns: /^\/(review|progress|history|calendar|exercise\/)/ },
   { to: '/timer', label: 'Timer', icon: Icon.timer, owns: /^\/timer/ },
-  { to: '/library', label: 'Library', icon: Icon.library, owns: /^\/(library|note\/|exercises|more)/ },
+  { to: '/library', label: 'Library', icon: Icon.library, owns: /^\/(library|note\/|exercises|classics|more)/ },
 ];
 
 /**
@@ -75,7 +75,7 @@ const PHONE_TABS = [
     to: '/more',
     label: 'More',
     icon: Icon.more,
-    owns: /^\/(more|settings|plan|programme\/|space\/|routine\/|review|progress|history|calendar|exercise|library|note\/)/,
+    owns: /^\/(more|settings|plan|programme\/|space\/|routine\/|review|progress|history|calendar|exercise|classics|library|note\/)/,
   },
 ];
 

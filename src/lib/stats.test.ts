@@ -56,11 +56,10 @@ describe('summary', () => {
       '2026-11-23:1:160',
     ]);
   });
+});
 
-  it('counts the run of weeks trained, forgiving a current week not yet started', () => {
-    expect(summarise(input, { spaceId: 's1' }, today).streak).toBe(1);
-    expect(summarise(input, { spaceId: 's1' }, '2026-11-15').streak).toBe(2); // weeks of 2 and 9 Nov
-    expect(summarise(input, { spaceId: 's1' }, '2026-11-16').streak).toBe(2); // Monday, nothing yet this week
+describe('weeks', () => {
+  it('start on Monday, so Sunday belongs to the week before it', () => {
     expect(weekStart('2026-11-29')).toBe('2026-11-23');
   });
 });

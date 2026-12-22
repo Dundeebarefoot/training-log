@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type React
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type ExerciseMethod, type Routine, type RoutineItem, type SetEntry, type Side, type Space, type Workout } from '../db/schema';
-import { describeParts, formatSeconds, hasValue, lastTime, loadCount, loadNumber, repsNumber } from '../db/queries';
+import { describeParts, formatSeconds, hasValue, lastTime, loadCount, loadNumber, repsNumber, targetMetres, targetSeconds } from '../db/queries';
 import { isoDate, niceDate } from '../lib/dates';
 import { countdownPhases } from '../lib/timer';
 import { expectedWeight, lastTimeSet } from '../lib/nextSet';
@@ -387,8 +387,8 @@ export function FocusExercise({
     return {
       weight: expectedWeight(s.setNo, s.side, last?.sets, entries.filter(hasValue), bw ? plannedAdded(item.load) : loadNumber(item.load)) ?? (bw ? 0 : undefined),
       reps: (straight ? ladderTotal(item.rungs!, item.eachSide) : item.repsBySet?.[s.setNo - 1]) ?? prev?.reps ?? repsNumber(item.reps),
-      seconds: prev?.seconds,
-      metres: prev?.metres,
+      seconds: prev?.seconds ?? targetSeconds(item.reps),
+      metres: prev?.metres ?? targetMetres(item.reps),
     };
   };
 
@@ -1479,7 +1479,8 @@ export function RoutineList({
   };
 
   const loggedLine = (i: RoutineItem) => {
-    const n = loggedSets(entriesFor(i)).length;
+    // Left and right of one set are two entries, but one set.
+    const n = new Set(loggedSets(entriesFor(i)).map((e) => e.setNo)).size;
     return n ? `The ${n} set${n === 1 ? '' : 's'} logged for ${nameOf(i)} will be removed.` : '';
   };
   const sureAbout = async (i: RoutineItem, heading: string, action: string) => {

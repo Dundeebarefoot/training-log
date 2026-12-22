@@ -50,8 +50,6 @@ export interface Summary {
   metres: number;
   /** Every week from the first in range to the current one, empty weeks included. */
   weeks: Week[];
-  /** Weeks in a row with at least one session, counting back from this week (or last, if this one is still empty). */
-  streak: number;
 }
 
 export function summarise(input: StatsInput, f: Filter, today: string): Summary {
@@ -79,16 +77,6 @@ export function summarise(input: StatsInput, f: Filter, today: string): Summary 
     }
   }
 
-  // The streak looks at all time for this space, not just the range on screen.
-  const trained = new Set(scope(input, { spaceId: f.spaceId }).workouts.map((w) => weekStart(w.date)));
-  let at = weekStart(today);
-  if (!trained.has(at)) at = addDays(at, -7);
-  let streak = 0;
-  while (trained.has(at)) {
-    streak++;
-    at = addDays(at, -7);
-  }
-
   const rpes = workouts.map((w) => w.rpe).filter((r): r is number => r != null);
   return {
     sessions: workouts.length,
@@ -97,7 +85,6 @@ export function summarise(input: StatsInput, f: Filter, today: string): Summary 
     volume: sets.reduce((a, s) => a + setVolume(s), 0),
     metres: tracks.reduce((a, t) => a + t.metres, 0),
     weeks,
-    streak,
   };
 }
 

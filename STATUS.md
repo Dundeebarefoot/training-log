@@ -3,6 +3,28 @@
 Last updated 22 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## 22 December 2026: review before version 1.0
+
+Small fixes from a last read-through and a run of the screens at 375 px:
+
+- A timed or measured exercise opens at the routine's target ("3 × 30–60 s"
+  starts at 0:30, "30 m" at 30), not 0 with "Enter a value first"
+  (`targetSeconds`, `targetMetres` in `src/db/queries.ts`).
+- Classic routines keep More (or Library) lit in the tab bar; the labels at
+  the top of an exercise are no longer cut off by the header.
+- "In a row" (weeks trained) is gone from Review: the owner's design rules
+  leave out streaks.
+- Erase all data says so when it will also clear your synced devices; a sync
+  error shows only when signed in; the "sets logged" warning counts left and
+  right as one set.
+- Body parts compared with the public-domain free-exercise-db: 249 exercises
+  matched by name, 213 agree on a main body part. The other 36 are mostly
+  cardio (named for its muscle there) and Olympic lifts. Three small additions.
+
+Still waiting for the owner: the rest alarm test card in Settings
+(`rest-timer.md` step 4), and "How is your back?" when finishing a session,
+which other people would see too.
+
 ## Published 22 December 2026: every exercise built in
 
 About 1,000 exercises come with the app, each with its kit and the body parts
