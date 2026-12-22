@@ -218,7 +218,7 @@ export default function Settings() {
   const copyLog = async (weeks?: number) => {
     const md = await buildLogMarkdown(db, weeks ? addDays(today, -7 * weeks) : undefined);
     if (weeks) toast((await copyText(md)) ? 'Log copied.' : 'Could not copy.');
-    else download(`training-log-${today}.md`, md, 'text/markdown');
+    else download(`heft-log-${today}.md`, md, 'text/markdown');
   };
 
   const keepSafe = async () => {

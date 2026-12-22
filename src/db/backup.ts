@@ -3,6 +3,8 @@ import { TABLES, type AppDB, type Exercise, type Routine, type Space, type Table
 import { guessCategory } from '../lib/categories';
 import { guessActivity, guessSpaceIcon } from '../lib/activities';
 
+// Written inside every backup file. Still the app's old name, so that backups
+// made before it became Heft can be restored. Don't change it.
 export const BACKUP_APP = 'training-log';
 /** 2 added timers, passes and tracks. Older files simply lack them. */
 export const BACKUP_VERSION = 2;
@@ -53,7 +55,7 @@ function rowIsSound(t: TableName, row: unknown): boolean {
 export function validateBackup(raw: unknown): Backup {
   if (!raw || typeof raw !== 'object') throw new Error('That file is not a backup.');
   const b = raw as Partial<Backup>;
-  if (b.app !== BACKUP_APP) throw new Error('That file is not a Training Log backup.');
+  if (b.app !== BACKUP_APP) throw new Error('That file is not a Heft backup.');
   if (typeof b.version !== 'number' || b.version > BACKUP_VERSION) {
     throw new Error('That backup was made by a newer version of the app.');
   }
@@ -228,5 +230,5 @@ export async function undoRestore(db: AppDB): Promise<boolean> {
 }
 
 export function backupFilename(date: string): string {
-  return `training-log-backup-${date}.json`;
+  return `heft-backup-${date}.json`;
 }

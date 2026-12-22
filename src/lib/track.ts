@@ -169,7 +169,7 @@ export function toGpx(segments: TrackPoint[][], name: string, untimed = false): 
       .join('\n')}\n    </trkseg>`;
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<gpx version="1.1" creator="Training Log" xmlns="http://www.topografix.com/GPX/1/1">',
+    '<gpx version="1.1" creator="Heft" xmlns="http://www.topografix.com/GPX/1/1">',
     '  <trk>',
     `    <name>${esc(name)}</name>`,
     ...segments.filter((s) => s.length).map(seg),

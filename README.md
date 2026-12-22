@@ -1,4 +1,4 @@
-# Training Log
+# Heft
 
 A phone-first training log that installs to the home screen and works offline.
 
