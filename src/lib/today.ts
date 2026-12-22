@@ -2,6 +2,7 @@ import type { Routine, RoutineItem, Workout } from '../db/schema';
 import { scheduleWeek, type CellState, type WeekCell } from '../db/queries';
 import { isoDate, weekDates, weekStart, weekdayIndex } from './dates';
 import { targetLine } from './prescription';
+import type { WeekStart } from './weeks';
 
 /** One routine's dot on the week strip. Solid when `done`, a ring when not. */
 export interface StripDot {
@@ -25,8 +26,8 @@ export interface StripDay {
  * The seven days of the week starting `monday`, each with a dot per scheduled routine. It is the
  * Week page in miniature (built on `scheduleWeek`), so a solid dot here means a tick there.
  */
-export function weekStrip(routines: Routine[], workouts: Workout[], monday: string): StripDay[] {
-  const week = scheduleWeek(routines, workouts, monday);
+export function weekStrip(routines: Routine[], workouts: Workout[], monday: string, weeks?: WeekStart[]): StripDay[] {
+  const week = scheduleWeek(routines, workouts, monday, weeks);
   return weekDates(monday).map((date, day) => ({
     date,
     day,
@@ -43,8 +44,8 @@ export function weekStrip(routines: Routine[], workouts: Workout[], monday: stri
  * The routines scheduled for one day, each with its state (open, done, in progress, skipped).
  * It is that day's column of the Week page, so a tick here means exactly what a tick there means.
  */
-export function todaysCells(routines: Routine[], workouts: Workout[], today: string): WeekCell[] {
-  return scheduleWeek(routines, workouts, weekStart(today))[weekdayIndex(today)] ?? [];
+export function todaysCells(routines: Routine[], workouts: Workout[], today: string, weeks?: WeekStart[]): WeekCell[] {
+  return scheduleWeek(routines, workouts, weekStart(today), weeks)[weekdayIndex(today)] ?? [];
 }
 
 /**
@@ -53,9 +54,9 @@ export function todaysCells(routines: Routine[], workouts: Workout[], today: str
  * finished, oldest first; a skipped session is left out. They belong to today only, so they never
  * show on another day or in another week.
  */
-export function oneOffs(routines: Routine[], workouts: Workout[], today: string): Workout[] {
+export function oneOffs(routines: Routine[], workouts: Workout[], today: string, weeks?: WeekStart[]): Workout[] {
   const onCards = new Set(
-    scheduleWeek(routines, workouts, weekStart(today))
+    scheduleWeek(routines, workouts, weekStart(today), weeks)
       .flat()
       .flatMap((c) => (c.workout ? [c.workout.id] : [])),
   );

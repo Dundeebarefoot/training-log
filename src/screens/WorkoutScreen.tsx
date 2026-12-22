@@ -4,7 +4,7 @@ import { db } from '../db/schema';
 import { scheduleWeek } from '../db/queries';
 import { addDays, isoDate, weekStart, weekdayIndex } from '../lib/dates';
 import { activityOf, knownActivity } from '../lib/activities';
-import { startWorkout } from '../actions';
+import { getWeeks, startWorkout } from '../actions';
 import { Icon, useBusy } from '../ui';
 import { ExerciseFlow, RoutineList, useBack } from './SessionFlow';
 
@@ -81,12 +81,13 @@ export function DayScreen() {
     const routine = await db.routines.get(routineId);
     if (!routine) return { routine: null };
     const monday = weekStart(date);
-    const [space, exercises, workouts] = await Promise.all([
+    const [space, exercises, workouts, weeks] = await Promise.all([
       db.spaces.get(routine.spaceId),
       db.exercises.toArray(),
       db.workouts.where('date').between(monday, addDays(monday, 6), true, true).toArray(),
+      getWeeks(),
     ]);
-    const cell = scheduleWeek([routine], workouts, monday)[weekdayIndex(date)]?.find((c) => c.routine.id === routineId);
+    const cell = scheduleWeek([routine], workouts, monday, weeks)[weekdayIndex(date)]?.find((c) => c.routine.id === routineId);
     const workout = cell?.workout;
     const sets = workout ? await db.sets.where('workoutId').equals(workout.id).toArray() : [];
     return { routine, space, exercises, workout, sets };

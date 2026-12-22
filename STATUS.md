@@ -1,7 +1,20 @@
 # Status
 
-Last updated 14 December 2026. Work happens on `further-development`;
+Last updated 22 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
+
+## Built, not published: Week A and Week B
+
+Built 22 December 2026 on `further-development`
+(`docs/plans/week-a-b.md`). Checked in the dev preview at 375 px and 1200 px,
+some screens in dark mode too; 430 tests and the build pass. Not on the phone. To try once it is
+published:
+
+- Plan: tap "+" beside the Week tab. Is Week B a copy, and does moving a
+  routine there leave Week A alone?
+- Week: step to next week. Does the title change to Week B, with its days?
+- On the tab that is not this week's, tap "Use now". Does Today follow?
+- Edit routine: are the two rows of days, A and B, clear?
 
 ## To try on the phone (most important first)
 

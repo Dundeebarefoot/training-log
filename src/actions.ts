@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { db, SPACE_COLORS, uid, type Exercise, type Programme, type ProgrammeSlot, type Routine, type RoutineItem, type Space, type TimerPreset, type Workout } from './db/schema';
 import { lastItemFor, slotKey } from './db/queries';
 import { withDay, withoutDay } from './lib/planning';
+import { daysChange, daysIn, daysOn, letterOf, readWeeks, setLetter, WEEKS_KEY, type WeekLetter, type WeekStart } from './lib/weeks';
 import { isoDate, weekStart, weekdayIndex } from './lib/dates';
 import { activityOf, type ActivityKey } from './lib/activities';
 import type { TimerSpec } from './lib/timer';
@@ -76,8 +77,9 @@ export async function startWorkout({ spaceId, routine, programme, slot, title, a
   // A routine that is on the schedule for this day counts for that day's card, wherever it was
   // started from (a space, Plan, the "+" on Today). So the card ticks and no one-off is made.
   // Programme sessions belong to their programme and are left alone.
-  if (scheduleDay === undefined && routine && !programme && routine.days?.includes(weekdayIndex(day))) {
-    scheduleDay = weekdayIndex(day);
+  if (scheduleDay === undefined && routine && !programme) {
+    const onDays = daysOn(routine, weekStart(day), await getWeeks());
+    if (onDays?.includes(weekdayIndex(day))) scheduleDay = weekdayIndex(day);
   }
   return db.transaction('rw', db.workouts, db.spaces, async () => {
     const open = await db.workouts.where('status').equals('in_progress').toArray();
@@ -131,10 +133,10 @@ export async function startWorkout({ spaceId, routine, programme, slot, title, a
   });
 }
 
-/** A new, empty routine in a space, optionally already on some weekdays. Gives back its id. */
-export async function newRoutine(spaceId: string, days?: number[]): Promise<string> {
+/** A new, empty routine in a space, optionally already on some weekdays (of Week A or B). Gives back its id. */
+export async function newRoutine(spaceId: string, days?: number[], letter: WeekLetter = 'A'): Promise<string> {
   const order = await db.routines.where('spaceId').equals(spaceId).count();
-  const r: Routine = { id: uid(), spaceId, name: 'New routine', logStyle: 'sets', items: [], order, days: days?.length ? days : undefined };
+  const r: Routine = { id: uid(), spaceId, name: 'New routine', logStyle: 'sets', items: [], order, ...daysChange(letter, days?.length ? days : undefined) };
   await db.routines.add(r);
   return r.id;
 }
@@ -144,31 +146,75 @@ export async function newRoutine(spaceId: string, days?: number[]): Promise<stri
  * flagged `single` so the routine lists leave it out. If the space already has a single of that
  * exercise, the days are added to it instead of making a twin. Gives back its id.
  */
-export async function newSingleRoutine(exercise: Exercise, spaceId: string, days: number[]): Promise<string> {
+export async function newSingleRoutine(exercise: Exercise, spaceId: string, days: number[], letter: WeekLetter = 'A'): Promise<string> {
   const item = await itemFor(exercise);
   return db.transaction('rw', db.routines, async () => {
     const twin = (await db.routines.where('spaceId').equals(spaceId).toArray()).find(
       (r) => r.single && r.items.length === 1 && r.items[0].exerciseId === exercise.id,
     );
     if (twin) {
-      await db.routines.update(twin.id, { days: days.reduce<number[] | undefined>((all, d) => withDay(all, d), twin.days) });
+      await db.routines.update(twin.id, daysChange(letter, days.reduce<number[] | undefined>((all, d) => withDay(all, d), daysIn(twin, letter))));
       return twin.id;
     }
     const order = await db.routines.where('spaceId').equals(spaceId).count();
-    const r: Routine = { id: uid(), spaceId, name: exercise.name, logStyle: 'sets', items: [item], order, days: days.reduce<number[] | undefined>((all, d) => withDay(all, d), undefined), single: true };
+    const r: Routine = { id: uid(), spaceId, name: exercise.name, logStyle: 'sets', items: [item], order, ...daysChange(letter, days.reduce<number[] | undefined>((all, d) => withDay(all, d), undefined)), single: true };
     await db.routines.add(r);
     return r.id;
   });
 }
 
 /**
- * Take a routine off one weekday. A single exercise taken off its last day is deleted, since it
- * is in no list and could not be found again. Sessions already logged with it are kept.
+ * Take a routine off one weekday of Week A or B. A single exercise taken off its last day in both
+ * is deleted, since it is in no list and could not be found again. Sessions already logged with it are kept.
  */
-export async function takeOffDay(routine: Routine, day: number): Promise<void> {
-  const days = withoutDay(routine.days, day);
-  if (routine.single && !days?.length) await db.routines.delete(routine.id);
-  else await db.routines.update(routine.id, { days });
+export async function takeOffDay(routine: Routine, day: number, letter: WeekLetter = 'A'): Promise<void> {
+  const days = withoutDay(daysIn(routine, letter), day);
+  const elsewhere = daysIn(routine, letter === 'A' ? 'B' : 'A');
+  if (routine.single && !days?.length && !elsewhere?.length) await db.routines.delete(routine.id);
+  else await db.routines.update(routine.id, daysChange(letter, days));
+}
+
+/* ── Week A and Week B (src/lib/weeks.ts) ── */
+
+/** The turns A and B take, or undefined when there is no Week B. */
+export async function getWeeks(): Promise<WeekStart[] | undefined> {
+  return readWeeks(await getSetting(WEEKS_KEY));
+}
+
+/** Add Week B, starting as a copy of the week there is now. The week `today` is in is A; B is next. */
+export async function addWeekB(today: string = isoDate()): Promise<void> {
+  await db.transaction('rw', db.routines, db.settings, async () => {
+    // A second tap, or another device, may have added it already: leave its days alone.
+    if (await getWeeks()) return;
+    await db.routines.toCollection().modify((r) => {
+      if (r.days?.length) r.daysB = [...r.days];
+      else delete r.daysB;
+    });
+    await setSetting(WEEKS_KEY, setLetter(undefined, weekStart(today), 'A'));
+  });
+}
+
+/** Make the week `today` is in A or B; the weeks after it take turns from there. */
+export async function switchWeek(letter: WeekLetter, today: string = isoDate()): Promise<void> {
+  await db.transaction('rw', db.settings, async () => {
+    const weeks = await getWeeks();
+    const monday = weekStart(today);
+    if (weeks && letterOf(monday, weeks) !== letter) await setSetting(WEEKS_KEY, setLetter(weeks, monday, letter));
+  });
+}
+
+/**
+ * Take Week B away: every week is Week A again. A single exercise that was only on Week B goes
+ * too, since it is in no list. Routines and logged sessions are kept.
+ */
+export async function removeWeekB(): Promise<void> {
+  await db.transaction('rw', db.routines, db.settings, async () => {
+    await db.settings.delete(WEEKS_KEY);
+    await db.routines.filter((r) => !!r.single && !r.days?.length).delete();
+    await db.routines.toCollection().modify((r) => {
+      delete r.daysB;
+    });
+  });
 }
 
 /** Turn a single exercise into an ordinary routine, so it shows in the routine lists. */

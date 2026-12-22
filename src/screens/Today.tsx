@@ -6,8 +6,9 @@ import type { WeekCell } from '../db/queries';
 import { dayMonth, parseIso, weekRangeLabel, weekStart, weekdayIndex, weekdayLong } from '../lib/dates';
 import { activityLabel, activityOf, knownActivity, type ActivityKey as Activity } from '../lib/activities';
 import { cardLine, nextUpIndex, oneOffs, sessionPath, todaysCells, weekStrip, type StripDay } from '../lib/today';
+import { weekTitle } from '../lib/weeks';
 import { routinesBySpace } from '../lib/routinesBySpace';
-import { startWorkout } from '../actions';
+import { getWeeks, startWorkout } from '../actions';
 import { useToday } from '../useToday';
 import { useTrack } from '../trackContext';
 import { ActivityIcon } from '../icons';
@@ -179,17 +180,17 @@ export default function Today() {
   const startOnce = run(async (start: () => Promise<void>) => start());
 
   const data = useLiveQuery(async () => {
-    const [spaces, routines, workouts] = await Promise.all([db.spaces.orderBy('order').toArray(), db.routines.toArray(), db.workouts.toArray()]);
-    return { spaces, routines, workouts };
+    const [spaces, routines, workouts, weeks] = await Promise.all([db.spaces.orderBy('order').toArray(), db.routines.toArray(), db.workouts.toArray(), getWeeks()]);
+    return { spaces, routines, workouts, weeks };
   }, []);
 
   if (!data) return null;
-  const { spaces, routines, workouts } = data;
+  const { spaces, routines, workouts, weeks } = data;
   const spaceById = new Map(spaces.map((s) => [s.id, s]));
   const routineById = new Map(routines.map((r) => [r.id, r]));
-  const cells = todaysCells(routines, workouts, today);
-  const extras = oneOffs(routines, workouts, today);
-  const strip = weekStrip(routines, workouts, weekStart(today));
+  const cells = todaysCells(routines, workouts, today, weeks);
+  const extras = oneOffs(routines, workouts, today, weeks);
+  const strip = weekStrip(routines, workouts, weekStart(today), weeks);
   // A fresh install: nothing planned and nothing ever logged.
   const firstRun = !routines.length && !workouts.length;
 
@@ -235,7 +236,10 @@ export default function Today() {
       <header className="header today-head">
         <div className="titles">
           <h1>{weekdayLong(today)}</h1>
-          <p className="today-date">{dayMonth(today)}</p>
+          <p className="today-date">
+            {dayMonth(today)}
+            {weeks && ` · ${weekTitle(weekStart(today), weeks)}`}
+          </p>
         </div>
         {wide && (
           <Link to="/settings" className="icon-btn quiet" aria-label="Settings">

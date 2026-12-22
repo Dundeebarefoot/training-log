@@ -3,11 +3,13 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type Programme, type Routine, type Space, type Workout } from '../db/schema';
 import { programmeProgress } from '../db/queries';
-import { repeatLabel } from '../lib/dates';
+import { weekStart } from '../lib/dates';
+import { daysChange, daysIn, letterOf, weeksLabel, type WeekLetter, type WeekStart } from '../lib/weeks';
+import { useToday } from '../useToday';
 import { activityOf, spaceIconOf } from '../lib/activities';
 import { movedDay, routinesByDay, withDay } from '../lib/planning';
 import { routinesBySpace, spaceShown } from '../lib/routinesBySpace';
-import { makeFullRoutine, newProgramme, newRoutine, newSingleRoutine, takeOffDay } from '../actions';
+import { getWeeks, makeFullRoutine, newProgramme, newRoutine, newSingleRoutine, takeOffDay } from '../actions';
 import { ActivityIcon, SpaceIcon } from '../icons';
 import { Icon, Note, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { SpaceForm, SpacesSection } from './Spaces';
@@ -15,6 +17,7 @@ import { displayColour } from '../lib/colours';
 import { paperStyle, tiltFor } from '../lib/paper';
 import { ExercisePicker } from './RoutineEdit';
 import { RoutinesBySpace } from './RoutinesBySpace';
+import { WeekTabs } from './WeekTabs';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -42,14 +45,14 @@ function SpacePick({ spaces, onPick, onClose }: { spaces: Space[]; onPick: (id: 
  * One routine on one day of the week: open it, move it to another day, or take it off. A single
  * exercise can also be made a full routine; taken off its last day, it is deleted (`takeOffDay`).
  */
-function OnDaySheet({ routine, day, onClose }: { routine: Routine; day: number; onClose: () => void }) {
+function OnDaySheet({ routine, day, letter, onClose }: { routine: Routine; day: number; letter: WeekLetter; onClose: () => void }) {
   const nav = useNavigate();
   const move = async (to: number) => {
-    await db.routines.update(routine.id, { days: movedDay(routine.days, day, to) });
+    await db.routines.update(routine.id, daysChange(letter, movedDay(daysIn(routine, letter), day, to)));
     onClose();
   };
   const takeOff = async () => {
-    await takeOffDay(routine, day);
+    await takeOffDay(routine, day, letter);
     onClose();
   };
   const makeFull = async () => {
@@ -118,12 +121,17 @@ function AddKindSheet({ day, onRoutine, onSingle, onClose }: { day: number; onRo
 /** Add a routine to a day, its space first: one already made, or a new one in that space. */
 function AddToDaySheet({
   day,
+  letter,
+  weeks,
   routines,
   spaces,
   onNew,
   onClose,
 }: {
   day: number;
+  /** The week it is being added to. */
+  letter: WeekLetter;
+  weeks?: WeekStart[];
   routines: Routine[];
   spaces: Space[];
   /** Make a new routine on this day, in this space. No space when there are none yet. */
@@ -132,10 +140,10 @@ function AddToDaySheet({
 }) {
   const [openId, setOpenId] = useState<string>();
   // Only routines not on this day already are there to choose.
-  const groups = routinesBySpace(spaces, routines.filter((r) => !r.days?.includes(day)));
+  const groups = routinesBySpace(spaces, routines.filter((r) => !daysIn(r, letter)?.includes(day)));
   const shown = spaceShown(groups, openId);
   const add = async (r: Routine) => {
-    await db.routines.update(r.id, { days: withDay(r.days, day) });
+    await db.routines.update(r.id, daysChange(letter, withDay(daysIn(r, letter), day)));
     onClose();
   };
   return (
@@ -145,7 +153,7 @@ function AddToDaySheet({
         openId={openId}
         onOpen={setOpenId}
         onPick={(r) => void add(r)}
-        sub={(r) => repeatLabel(r.days) || 'Not on the week yet'}
+        sub={(r) => weeksLabel(r, weeks) || 'Not on the week yet'}
         pickIcon={Icon.plus}
         empty={routines.some((r) => r.spaceId === shown?.space.id) ? 'Every routine here is on this day already.' : undefined}
       />
@@ -163,6 +171,8 @@ type Making = { kind: 'routine'; day?: number } | { kind: 'programme' } | { kind
 /** The space (or "programmes") folded open on the phone Plan. Kept outside the screen so it
  *  stays open after visiting a routine and coming back; it is forgotten when the app closes. */
 let lastOpen: string | undefined;
+/** The week tab last looked at, kept the same way. Until one is picked, it is this week's. */
+let lastTab: WeekLetter | undefined;
 
 /** The week as pieces: a grey day label, then a small post-it per routine in its space's paper
  *  (docs/plans/warmer-look.md), then a dashed "+". An empty day is one wide "+". */
@@ -261,10 +271,12 @@ function Fold({
 function FoldedLists({
   spaces,
   routines,
+  weeks,
   onNewRoutine,
 }: {
   spaces: Space[];
   routines: Routine[];
+  weeks?: WeekStart[];
   onNewRoutine: (spaceId: string) => void;
 }) {
   const [open, setOpen] = useState<string | undefined>(lastOpen);
@@ -280,7 +292,7 @@ function FoldedLists({
   const routineRow = (r: Routine) => (
     <Link key={r.id} to={`/routine/${r.id}`} className="fold-item">
       <span className="fi-name">{r.name}</span>
-      <span className="fi-meta">{repeatLabel(r.days)}</span>
+      <span className="fi-meta">{weeksLabel(r, weeks)}</span>
     </Link>
   );
 
@@ -355,6 +367,8 @@ export default function PlanScreen({
   // In the workspace, the routine open beside this list.
   const { id: openId } = useParams();
   const { toast } = useFeedback();
+  const today = useToday();
+  const [tab, setTab] = useState<WeekLetter | undefined>(lastTab);
   const [onDay, setOnDay] = useState<{ routineId: string; day: number }>();
   // The day whose "+" was tapped, at each step: what kind, which routine, which exercise.
   const [askKind, setAskKind] = useState<number>();
@@ -363,19 +377,27 @@ export default function PlanScreen({
   const [making, setMaking] = useState<Making>();
 
   const data = useLiveQuery(async () => {
-    const [spaces, routines, programmes, workouts] = await Promise.all([
+    const [spaces, routines, programmes, workouts, weeks] = await Promise.all([
       db.spaces.orderBy('order').toArray(),
       db.routines.toArray(),
       db.programmes.toArray(),
       db.workouts.where('status').anyOf('done', 'skipped').toArray(),
+      getWeeks(),
     ]);
-    return { spaces, routines, programmes, workouts };
+    return { spaces, routines, programmes, workouts, weeks };
   }, []);
   if (!data) return null;
-  const { spaces, routines, programmes, workouts } = data;
+  const { spaces, routines, programmes, workouts, weeks } = data;
+  // Which week this one is, and the one in view. Without a Week B both are plain Week A.
+  const current = weeks && letterOf(weekStart(today), weeks);
+  const letter: WeekLetter = (current && (tab ?? current)) ?? 'A';
+  const pickTab = (l: WeekLetter) => {
+    lastTab = l;
+    setTab(l);
+  };
   const spaceById = new Map(spaces.map((s) => [s.id, s]));
   const spaceOrder = new Map(spaces.map((s, i) => [s.id, i]));
-  const byDay = routinesByDay(routines);
+  const byDay = routinesByDay(routines, letter);
   // Single exercises are pieces on the week, but not listed with the routines.
   const sortedRoutines = routines.filter((r) => !r.single).sort(
     (a, b) => (spaceOrder.get(a.spaceId) ?? 99) - (spaceOrder.get(b.spaceId) ?? 99) || a.order - b.order || a.name.localeCompare(b.name),
@@ -397,15 +419,15 @@ export default function PlanScreen({
     setMaking(undefined);
     setAdding(undefined);
     setPickingFor(undefined);
-    if (m.kind === 'single') await newSingleRoutine(m.exercise, spaceId, [m.day]);
+    if (m.kind === 'single') await newSingleRoutine(m.exercise, spaceId, [m.day], letter);
     else if (m.kind === 'programme') nav(`/programme/${await newProgramme(spaceId)}`);
-    else nav(`/routine/${await newRoutine(spaceId, m.day !== undefined ? [m.day] : undefined)}`);
+    else nav(`/routine/${await newRoutine(spaceId, m.day !== undefined ? [m.day] : undefined, letter)}`);
   };
 
   // The sheets are the same on the phone and in the wide workspace.
   const sheets = (
     <>
-      {chosen && onDay && <OnDaySheet routine={chosen} day={onDay.day} onClose={() => setOnDay(undefined)} />}
+      {chosen && onDay && <OnDaySheet routine={chosen} day={onDay.day} letter={letter} onClose={() => setOnDay(undefined)} />}
       {askKind !== undefined && (
         <AddKindSheet
           day={askKind}
@@ -436,6 +458,8 @@ export default function PlanScreen({
       {adding !== undefined && (
         <AddToDaySheet
           day={adding}
+          letter={letter}
+          weeks={weeks}
           routines={sortedRoutines}
           spaces={spaces}
           onNew={(spaceId) => {
@@ -461,18 +485,20 @@ export default function PlanScreen({
     // The phone: the week as jigsaw pieces, then routines folded into their spaces.
     return (
       <Page title="Plan">
-        <SectionTitle>Week</SectionTitle>
-        <JigsawWeek
-          byDay={byDay}
-          spaceById={spaceById}
-          icon={icon}
-          onPiece={(routineId, day) => setOnDay({ routineId, day })}
-          onAdd={setAskKind}
-        />
+        <WeekTabs letter={letter} current={current} onPick={pickTab}>
+          <JigsawWeek
+            byDay={byDay}
+            spaceById={spaceById}
+            icon={icon}
+            onPiece={(routineId, day) => setOnDay({ routineId, day })}
+            onAdd={setAskKind}
+          />
+        </WeekTabs>
         <SectionTitle>Routines</SectionTitle>
         <FoldedLists
           spaces={spaces}
           routines={sortedRoutines}
+          weeks={weeks}
           // A space's own "+" already knows the space, so nothing is asked.
           onNewRoutine={(spaceId) => void create({ kind: 'routine' }, spaceId)}
         />
@@ -498,31 +524,32 @@ export default function PlanScreen({
         <h2>Plan</h2>
       </div>
       <div className="content">
-        <SectionTitle>Your week</SectionTitle>
-        <div className="card flush plan-week">
-          {byDay.map((list, day) => (
-            <div key={day} className="plan-day">
-              <span className="plan-dayname">{SHORT[day]}</span>
-              <div className="plan-chips">
-                {list.map((r) => (
-                  <button
-                    key={r.id}
-                    className="plan-chip paper"
-                    style={{ ...paperStyle(spaceById.get(r.spaceId)?.color), ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
-                    onClick={() => setOnDay({ routineId: r.id, day })}
-                  >
-                    {icon(r)}
-                    <span>{r.name}</span>
-                  </button>
-                ))}
-                {!list.length && <span className="plan-rest">Rest</span>}
+        <WeekTabs letter={letter} current={current} onPick={pickTab}>
+          <div className="card flush plan-week">
+            {byDay.map((list, day) => (
+              <div key={day} className="plan-day">
+                <span className="plan-dayname">{SHORT[day]}</span>
+                <div className="plan-chips">
+                  {list.map((r) => (
+                    <button
+                      key={r.id}
+                      className="plan-chip paper"
+                      style={{ ...paperStyle(spaceById.get(r.spaceId)?.color), ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
+                      onClick={() => setOnDay({ routineId: r.id, day })}
+                    >
+                      {icon(r)}
+                      <span>{r.name}</span>
+                    </button>
+                  ))}
+                  {!list.length && <span className="plan-rest">Rest</span>}
+                </div>
+                <button className="icon-btn" aria-label={`Add to ${DAYS[day]}`} onClick={() => setAskKind(day)}>
+                  {Icon.plus}
+                </button>
               </div>
-              <button className="icon-btn" aria-label={`Add to ${DAYS[day]}`} onClick={() => setAskKind(day)}>
-                {Icon.plus}
-              </button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </WeekTabs>
 
         <SectionTitle
           action={
@@ -547,7 +574,7 @@ export default function PlanScreen({
                 <span className="space-ico">{icon(r)}</span>
                 <div className="grow">
                   <div className="title">{r.name}</div>
-                  <div className="sub">{[repeatLabel(r.days) || 'Not on the week', space?.name].filter(Boolean).join(' · ')}</div>
+                  <div className="sub">{[weeksLabel(r, weeks) || 'Not on the week', space?.name].filter(Boolean).join(' · ')}</div>
                 </div>
                 {Icon.chevRight}
               </Link>

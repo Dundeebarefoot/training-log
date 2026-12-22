@@ -5,6 +5,8 @@ import { db } from '../db/schema';
 import { scheduleWeek, type WeekCell } from '../db/queries';
 import { addDays, parseIso, weekRangeLabel, weekStart, weekdayIndex } from '../lib/dates';
 import { activityLabel, activityOf } from '../lib/activities';
+import { getWeeks } from '../actions';
+import { weekTitle } from '../lib/weeks';
 import { useToday } from '../useToday';
 import { ActivityIcon } from '../icons';
 import { Icon } from '../ui';
@@ -42,21 +44,22 @@ export default function Week() {
   const [offset, setOffset] = useState(0);
 
   const data = useLiveQuery(async () => {
-    const [spaces, routines, workouts] = await Promise.all([
+    const [spaces, routines, workouts, weeks] = await Promise.all([
       db.spaces.orderBy('order').toArray(),
       db.routines.toArray(),
       db.workouts.toArray(),
+      getWeeks(),
     ]);
-    return { spaces, routines, workouts };
+    return { spaces, routines, workouts, weeks };
   }, []);
 
   if (!data) return null;
-  const { spaces, routines, workouts } = data;
+  const { spaces, routines, workouts, weeks } = data;
   const spaceById = new Map(spaces.map((s) => [s.id, s]));
   const monday = addDays(weekStart(today), offset * 7);
-  const week = scheduleWeek(routines, workouts, monday);
+  const week = scheduleWeek(routines, workouts, monday, weeks);
   const todayIndex = offset === 0 ? weekdayIndex(today) : -1;
-  const anything = routines.some((r) => r.days?.length);
+  const anything = routines.some((r) => r.days?.length || (weeks && r.daysB?.length));
 
   const range = weekRangeLabel(monday);
   return (
@@ -66,7 +69,7 @@ export default function Week() {
           {Icon.back}
         </Link>
         <div className="titles">
-          <h1>Week</h1>
+          <h1>{weekTitle(monday, weeks)}</h1>
           <p className="week-range">{offset === 0 ? range : `${range} · ${weekWord(offset)}`}</p>
         </div>
         <div className="week-arrows">

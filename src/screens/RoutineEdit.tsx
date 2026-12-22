@@ -6,13 +6,14 @@ import { recentExercises } from '../db/queries';
 import { CATEGORY_LABEL, categoryOf, guessCategory } from '../lib/categories';
 import { MOVEMENTS, MOVEMENT_LABEL, movementOf, type Movement } from '../lib/movement';
 import { linkAbove, normaliseGroups, updateRoutine } from '../lib/logging';
-import { routineCopy } from '../lib/planning';
+import { routineCopy, withDay, withoutDay } from '../lib/planning';
+import { daysChange, daysIn, WEEK_LETTERS, type WeekLetter } from '../lib/weeks';
 import { kitList, missingIn } from '../lib/equipment';
 import { Chips, Field, Icon, IconPicker, Note, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { activityLabel, guessActivity, knownActivity, pictureOf } from '../lib/activities';
 import { ACTIVITY_OPTIONS, ActivityIcon, ExercisePicture } from '../icons';
 import RoutineTable from './RoutineTable';
-import { makeFullRoutine } from '../actions';
+import { getWeeks, makeFullRoutine } from '../actions';
 import { displayColour } from '../lib/colours';
 import { formatOf, isTimed, itemLine, ladderFits } from '../lib/method';
 import { FormatFields } from './FormatSheet';
@@ -303,6 +304,7 @@ export default function RoutineEdit({
   const routine = useLiveQuery(() => db.routines.get(id), [id]);
   const exercises = useLiveQuery(() => db.exercises.toArray(), []) ?? [];
   const spaces = useLiveQuery(() => db.spaces.orderBy('order').toArray(), []) ?? [];
+  const weeks = useLiveQuery(getWeeks, []);
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState<string>();
   const [menu, setMenu] = useState(false);
@@ -398,13 +400,14 @@ export default function RoutineEdit({
       <IconPicker label="Activity" options={ACTIVITY_OPTIONS} value={activity} onChange={(k) => patch({ activity: k })} />
     </div>
   );
-  // Seven round day buttons; the days it repeats on are filled ink.
-  const daysField = (
-    <div className="field">
-      <span>Repeats on</span>
-      <div className="re-days" role="group" aria-label="Repeats on">
+  // Seven round day buttons; the days it repeats on are filled ink. With a Week B, a row for each week.
+  const dayRow = (letter: WeekLetter) => {
+    const days = daysIn(routine, letter);
+    return (
+      <div key={letter} className="re-days" role="group" aria-label={weeks ? `Repeats on, Week ${letter}` : 'Repeats on'}>
+        {weeks && <span className="re-week">{letter}</span>}
         {WEEKDAY_SHORT.map((label, d) => {
-          const on = !!routine.days?.includes(d);
+          const on = !!days?.includes(d);
           return (
             <button
               key={d}
@@ -412,16 +415,19 @@ export default function RoutineEdit({
               className={`re-day${on ? ' on' : ''}`}
               aria-pressed={on}
               aria-label={WEEKDAY_LONG[d]}
-              onClick={() => {
-                const next = on ? (routine.days ?? []).filter((x) => x !== d) : [...(routine.days ?? []), d].sort((a, b) => a - b);
-                void patch({ days: next.length ? next : undefined });
-              }}
+              onClick={() => void patch(daysChange(letter, on ? withoutDay(days, d) : withDay(days, d)))}
             >
               {label}
             </button>
           );
         })}
       </div>
+    );
+  };
+  const daysField = (
+    <div className="field">
+      <span>Repeats on</span>
+      {(weeks ? WEEK_LETTERS : (['A'] as const)).map(dayRow)}
     </div>
   );
   // Logging style as a two-part switch: Sets (set by set) or Whole session (tick-off).

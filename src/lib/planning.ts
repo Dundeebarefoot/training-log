@@ -1,6 +1,7 @@
 import { db, uid, type Programme, type ProgrammeSlot, type Routine, type Workout } from '../db/schema';
 import { closedSlots, isDated, slotDate, slotKey } from '../db/queries';
 import { addDays, isoDate, parseIso, weekdayIndex } from './dates';
+import { daysIn, readWeeks, WEEKS_KEY, type WeekLetter } from './weeks';
 
 export interface Day {
   week: number;
@@ -69,10 +70,10 @@ export const withoutDay = (days: number[] | undefined, day: number): number[] | 
 export const movedDay = (days: number[] | undefined, from: number, to: number): number[] | undefined =>
   tidyDays([...(days ?? []).filter((d) => d !== from), to]);
 
-/** Monday to Sunday, each with the routines that repeat on it, in their own order. */
-export function routinesByDay<R extends Pick<Routine, 'days' | 'order' | 'name'>>(routines: R[]): R[][] {
+/** Monday to Sunday, each with the routines that repeat on it in Week A (or B), in their own order. */
+export function routinesByDay<R extends Pick<Routine, 'days' | 'daysB' | 'order' | 'name'>>(routines: R[], letter: WeekLetter = 'A'): R[][] {
   const sorted = [...routines].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
-  return Array.from({ length: 7 }, (_, day) => sorted.filter((r) => r.days?.includes(day)));
+  return Array.from({ length: 7 }, (_, day) => sorted.filter((r) => daysIn(r, letter)?.includes(day)));
 }
 
 /**
@@ -89,11 +90,12 @@ export function weekSchedule(p: Programme, week: number): Map<string, number[]> 
   return out;
 }
 
-/** Make one programme week the weekly schedule: each of its routines repeats on that week's days. */
+/** Make one programme week the weekly schedule: each of its routines repeats on that week's days, every week (so in Week B too, when there is one). */
 export async function applyWeekSchedule(p: Programme, week: number): Promise<number> {
   const schedule = weekSchedule(p, week);
-  await db.transaction('rw', db.routines, async () => {
-    for (const [id, days] of schedule) await db.routines.update(id, { days });
+  await db.transaction('rw', db.routines, db.settings, async () => {
+    const both = !!readWeeks((await db.settings.get(WEEKS_KEY))?.value);
+    for (const [id, days] of schedule) await db.routines.update(id, both ? { days, daysB: days } : { days });
   });
   return schedule.size;
 }

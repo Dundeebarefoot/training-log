@@ -1,6 +1,7 @@
 import type { AppDB, ComplexPart, Exercise, ExerciseMethod, Measure, Programme, ProgrammeSlot, Routine, RoutineItem, SetEntry, Workout } from './schema';
 import { bodyText, shownAs, type ShownAs } from '../lib/bodyweight';
 import { addDays, daysBetween, inWeek, weekDates, weekdayIndex } from '../lib/dates';
+import { daysOn, type WeekStart } from '../lib/weeks';
 
 export const slotKey = (s: Pick<ProgrammeSlot, 'week' | 'day'>): string => `${s.week}-${s.day}`;
 
@@ -73,15 +74,16 @@ export const scheduleDayOf = (w: Workout): number => w.scheduleDay ?? weekdayInd
  * The Monday-to-Sunday week starting `monday`, from each routine's repeating days. Nothing is
  * stored about the week itself: a card is ticked by a finished session of its routine, for its
  * weekday, dated inside this week. So a new week starts clear, and an old one still shows what was done.
+ * `weeks` says whether it is Week A or Week B; without it there is only Week A.
  */
-export function scheduleWeek(routines: Routine[], workouts: Workout[], monday: string): WeekCell[][] {
+export function scheduleWeek(routines: Routine[], workouts: Workout[], monday: string, weeks?: WeekStart[]): WeekCell[][] {
   const dates = weekDates(monday);
   const thisWeek = workouts.filter((w) => w.routineId && inWeek(w.date, monday));
   const rank: Record<string, number> = { done: 3, in_progress: 2, skipped: 1 };
-  const scheduled = [...routines].filter((r) => r.days?.length).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
+  const scheduled = [...routines].filter((r) => daysOn(r, monday, weeks)?.length).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name));
   return dates.map((date, day) =>
     scheduled
-      .filter((r) => r.days!.includes(day))
+      .filter((r) => daysOn(r, monday, weeks)!.includes(day))
       .map((routine) => {
         // Finished beats in progress beats skipped, and a later one beats an earlier one.
         const workout = thisWeek

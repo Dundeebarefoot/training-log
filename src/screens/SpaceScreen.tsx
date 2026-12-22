@@ -3,8 +3,9 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid, type Programme, type Routine } from '../db/schema';
 import { programmeProgress } from '../db/queries';
-import { isoDate, relativeDay, repeatLabel } from '../lib/dates';
-import { deleteSpace, startWorkout } from '../actions';
+import { isoDate, relativeDay } from '../lib/dates';
+import { weeksLabel } from '../lib/weeks';
+import { deleteSpace, getWeeks, startWorkout } from '../actions';
 import { Icon, Page, SectionTitle, useBusy, useFeedback } from '../ui';
 import { SpaceForm } from './Spaces';
 import { activityOf } from '../lib/activities';
@@ -21,17 +22,18 @@ export default function SpaceScreen() {
   const today = isoDate();
 
   const data = useLiveQuery(async () => {
-    const [space, routines, programmes, workouts] = await Promise.all([
+    const [space, routines, programmes, workouts, weeks] = await Promise.all([
       db.spaces.get(id),
       db.routines.where('spaceId').equals(id).sortBy('order'),
       db.programmes.where('spaceId').equals(id).toArray(),
       db.workouts.where('spaceId').equals(id).toArray(),
+      getWeeks(),
     ]);
-    return { space, routines, programmes, workouts };
+    return { space, routines, programmes, workouts, weeks };
   }, [id]);
 
   if (!data) return null;
-  const { space, routines, programmes, workouts } = data;
+  const { space, routines, programmes, workouts, weeks } = data;
   if (!space) {
     return (
       <Page title="Space" back="/plan">
@@ -122,7 +124,7 @@ export default function SpaceScreen() {
                 <div className="title">{r.name}</div>
                 <div className="sub">
                   {[
-                    repeatLabel(r.days),
+                    weeksLabel(r, weeks),
                     `${r.items.length} exercise${r.items.length === 1 ? '' : 's'}`,
                     r.logStyle === 'sets' ? 'set by set' : 'tick-off',
                   ]

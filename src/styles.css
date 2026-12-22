@@ -3234,6 +3234,72 @@ button {
   color: var(--muted);
 }
 
+/* ── Plan: the week as a folder with tabs (WeekTabs) ─────────
+   The tab in view is the same sheet as the days under it; the others sit
+   behind, a shade darker. */
+.week-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-1);
+}
+
+.week-tab {
+  display: grid;
+  place-items: center;
+  min-width: var(--tap);
+  height: var(--tap);
+  margin: 0;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--r-md) var(--r-md) 0 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+
+.week-tab.on {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.week-tab .ico {
+  width: 18px;
+  height: 18px;
+}
+
+.week-tabs-end {
+  display: flex;
+  align-items: center;
+  height: var(--tap);
+  margin-left: auto;
+}
+
+.week-now,
+.week-use {
+  padding: 0 var(--sp-1);
+  font-size: var(--text-small);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.week-use {
+  height: var(--tap);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* The first tab runs straight down into the sheet. */
+.week-folder .jig-week,
+.week-folder .plan-week {
+  border-top-left-radius: 0;
+}
+
 /* ── Plan on the phone: the week as jigsaw pieces ───────────
    Each day is a grey label piece, then a small post-it per routine, then a
    dashed "+" (warmer look; the jigsaw tabs went with the tinted pieces). */
@@ -3613,6 +3679,22 @@ button {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
+}
+
+/* With a Week B: its letter in front of each row of days. */
+.re-days:has(.re-week) {
+  grid-template-columns: 20px repeat(7, minmax(0, 1fr));
+  align-items: center;
+}
+
+.re-days + .re-days {
+  margin-top: var(--sp-2);
+}
+
+.field .re-week {
+  margin: 0;
+  font-weight: var(--weight-strong);
+  color: var(--ink);
 }
 
 .re-day {

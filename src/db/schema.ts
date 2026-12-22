@@ -142,6 +142,11 @@ export interface Routine {
   activity?: ActivityKey;
   /** The weekdays it repeats on, every week: 0 = Monday … 6 = Sunday. */
   days?: number[];
+  /**
+   * The weekdays it repeats on in Week B, when there is one (`src/lib/weeks.ts`); `days` is then
+   * Week A's. Optional and not indexed, so it needed no new database version.
+   */
+  daysB?: number[];
   items: RoutineItem[];
   order: number;
   /**
