@@ -3,9 +3,9 @@
 Last updated 22 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built, not published: the app looks for updates itself
+## Published 22 December 2026 (commit `1334082`): the app looks for updates itself
 
-Built 22 December 2026 on `further-development`. The owner's phone stayed on
+Published with the owner's say-so. The owner's phone stayed on
 the 15 December version after a release. The browser only looks for a new
 version when the app is opened afresh, and a phone brings the same page back
 from the background. Now the app also looks when it comes back on screen (at
