@@ -76,6 +76,22 @@ describe('a routine changed from the day: swap', () => {
     expect((await db.sets.toArray()).map((s) => s.itemId)).toEqual(['c']);
   });
 
+  it('takes the finished tick off too', async () => {
+    await db.workouts.update('w1', { checked: ['a', 'c'] });
+    await swapExercise('w1', 'a', 'lunge', false);
+    expect((await db.workouts.get('w1'))?.checked).toEqual(['c']);
+  });
+
+  it('left and right follow a single-sided exercise, in the session and the routine', async () => {
+    await db.exercises.put({ ...ex('side', 'Side plank'), unilateral: true });
+    await swapExercise('w1', 'a', 'side', true);
+    expect((await db.workouts.get('w1'))?.items[0].eachSide).toBe(true);
+    expect((await db.routines.get('r1'))?.items[0].eachSide).toBe(true);
+    await swapExercise('w1', 'a', 'press', true);
+    expect((await db.workouts.get('w1'))?.items[0].eachSide).toBeUndefined();
+    expect((await db.routines.get('r1'))?.items[0].eachSide).toBeUndefined();
+  });
+
   it('renames a single exercise on the week after the new exercise', async () => {
     await db.routines.put(routine({ id: 'r2', name: 'Squat', single: true, items: [c] }));
     await db.workouts.add(session('w2', { routineId: 'r2', title: 'Squat', items: [c] }));
@@ -100,6 +116,13 @@ describe('a routine changed from the day: swap', () => {
 });
 
 describe('a routine changed from the day: add', () => {
+  it('a single-sided exercise is logged left and right', async () => {
+    await db.exercises.put({ ...ex('side', 'Side plank'), unilateral: true });
+    const { itemId } = await addExercise('w1', 'side', true);
+    expect((await db.workouts.get('w1'))?.items.at(-1)).toMatchObject({ id: itemId, sets: 3, eachSide: true });
+    expect((await db.routines.get('r1'))?.items.find((i) => i.id === itemId)?.eachSide).toBe(true);
+  });
+
   it('"Routine too" puts it at the end of the session and after the exercise it follows in the routine', async () => {
     // Today the squat was taken out, so the new exercise follows the row in the session.
     await removeExercise('w1', 'c', false);

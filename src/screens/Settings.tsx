@@ -4,6 +4,7 @@ import { SYNC_URL } from '../sync';
 import { db, TABLES } from '../db/schema';
 import {
   backupFilename,
+  currentFor,
   describePlan,
   exportBackup,
   importBackup,
@@ -184,7 +185,7 @@ export default function Settings() {
       const backup = validateBackup(raw);
       const mode = modeRef.current;
       // Checked against what is here now, so a file that does not fit is refused before asking.
-      const plan = restorePlan(backup, mode, { workoutIds: await db.workouts.toCollection().primaryKeys() });
+      const plan = restorePlan(backup, mode, await currentFor(db));
       const ok = await confirm({
         title: mode === 'replace' ? 'Replace from this file?' : 'Merge this file in?',
         body: describePlan(plan, Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await db.table(t).count()])))),

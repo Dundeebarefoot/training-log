@@ -10,7 +10,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, TABLES, type Exercise, type ExerciseMethod, type Routine } from '../db/schema';
 import { startWorkout } from '../actions';
-import { changePlan, saveSet, setCount, setsDone } from './logging';
+import { changePlan, saveSet, setCount, setsDone, swapItem } from './logging';
 import { asSets, asTimed, formatOf, roundsDone, runLength, runPhases, savesAs, stepCap, timerMethod, workRoundsDone } from './method';
 import { amrapValues, clearLogged, clearRound, roundsDue, saveAmrap, saveRounds, type MethodRun } from './methodRun';
 
@@ -121,6 +121,23 @@ describe('rounds that save themselves', () => {
       [2, 8, 16],
       [3, 10, 16],
     ]);
+  });
+
+  it('a round logged by hand before the run reached it is left as it is', async () => {
+    const { workoutId, at } = await begin();
+    await saveSet((await db.workouts.get(workoutId))!, await sessionItem(workoutId), swing, 2, { reps: 7 });
+    await at(PREP + 30);
+    expect((await rounds(workoutId)).map(([n, reps]) => [n, reps])).toEqual([[1, 10], [2, 7], [3, 10]]);
+  });
+
+  it('saves nothing against an exercise swapped in while it ran', async () => {
+    await db.exercises.put({ ...swing, id: 'e-other', name: 'Other' });
+    const { workoutId, run, at } = await begin();
+    run.exerciseId = swing.id;
+    await at(PREP + 10);
+    await swapItem(workoutId, 'i1', 'e-other');
+    await at(PREP + 30);
+    expect(await rounds(workoutId)).toEqual([]);
   });
 
   it('carrying on after ending early runs the rounds left, numbered from where it stopped', async () => {

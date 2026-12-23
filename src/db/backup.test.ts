@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppDB, type SetEntry, type Track, type Workout } from './schema';
 import {
+  currentFor,
   describePlan,
   exportBackup,
   importBackup,
@@ -77,7 +78,7 @@ describe('what a restore replaces', () => {
   });
 
   it('says what it will do in short lines', () => {
-    const plan = restorePlan(file({ workouts: [workout('w9')], tracks: [route('t9', 'w9')] }), 'replace', { workoutIds: [] });
+    const plan = restorePlan(file({ workouts: [workout('w9')], tracks: [route('t9', 'w9')] }), 'replace', { workouts: [], sets: [] });
     expect(plan.replace).toEqual(['workouts', 'sets', 'tracks']);
     expect(describePlan(plan)).toBe(
       'Replaces: sessions (1), sets (0), routes (1).\nKeeps: spaces, exercises, routines, programmes, notes, settings, timers, passes.',
@@ -87,14 +88,15 @@ describe('what a restore replaces', () => {
   });
 
   it('merge lets sets point at sessions already on the device', () => {
-    const plan = restorePlan(file({ sets: [set('x2', 'w1')] }), 'merge', { workoutIds: ['w1'] });
+    const plan = restorePlan(file({ sets: [set('x2', 'w1')] }), 'merge', { workouts: [workout('w1')], sets: [] });
     expect(plan.merge).toEqual(['sets']);
     expect(plan.counts.sets).toBe(1);
   });
 
   it('leaves out routes cut off from their session', () => {
     const plan = restorePlan(file({ workouts: [workout('w1')], tracks: [route('t1', 'w1'), route('lost', 'gone')] }), 'replace', {
-      workoutIds: [],
+      workouts: [],
+      sets: [],
     });
     expect((plan.rows.tracks as Track[]).map((t) => t.id)).toEqual(['t1']);
   });
@@ -110,6 +112,22 @@ describe('refusing a damaged file', () => {
     );
     expect(() => validateBackup(file({ settings: [{ value: 1 }] as never }))).toThrow("The backup's settings are damaged.");
     expect(() => validateBackup(file({ spaces: ['Home'] as never }))).toThrow("The backup's spaces are damaged.");
+  });
+
+  it('refuses sessions, routines and programmes whose lists are missing or broken', () => {
+    const { items: _none, ...noItems } = workout('w1');
+    const routine = { id: 'r1', name: 'R', spaceId: 's1', logStyle: 'sets', order: 0 };
+    expect(() => validateBackup(file({ workouts: [noItems as Workout] }))).toThrow("The backup's sessions are damaged.");
+    expect(() => validateBackup(file({ workouts: [{ ...workout('w1'), items: [{ id: 'i1' }] }] }))).toThrow("The backup's sessions are damaged.");
+    expect(() => validateBackup(file({ routines: [routine] }))).toThrow("The backup's routines are damaged.");
+    expect(() => validateBackup(file({ programmes: [{ id: 'p1', name: 'P' }] }))).toThrow("The backup's programmes are damaged.");
+    expect(() => validateBackup(file({ exercises: [{ id: 'e1', name: 'E', measure: 'reps', links: 'x' }] }))).toThrow("The backup's exercises are damaged.");
+  });
+
+  it('fills in an exercise with no links rather than refusing it', async () => {
+    const db = freshDb();
+    await importBackup(db, file({ exercises: [{ id: 'e1', name: 'E', measure: 'reps' }] }), 'merge');
+    expect((await db.exercises.get('e1'))?.links).toEqual([]);
   });
 
   it('refuses a damaged row, and writes nothing', async () => {
@@ -129,6 +147,53 @@ describe('refusing a damaged file', () => {
       "The backup's sets are damaged.",
     );
     expect((await exportBackup(db)).data).toEqual(before.data);
+  });
+});
+
+describe('merging a session changed since the backup', () => {
+  const press = { id: 'i1', exerciseId: 'press', sets: 3 };
+  const logged = (exerciseId: string, setNo: number, reps: number): SetEntry => ({ ...set(`w1:i1:${setNo}`, 'w1'), exerciseId, itemId: 'i1', setNo, reps });
+
+  /** A device where `w1` is as given, and an older file where it was press with one set. */
+  async function merge(items: Workout['items'], sets: SetEntry[]) {
+    const db = freshDb();
+    await db.workouts.bulkAdd([{ ...workout('w1'), items }]);
+    await db.sets.bulkAdd(sets);
+    const old = file({ workouts: [{ ...workout('w1'), items: [press] }, workout('w2')], sets: [logged('press', 1, 5)] });
+    const plan = restorePlan(old, 'merge', await currentFor(db));
+    await importBackup(db, old, 'merge');
+    return { db, plan };
+  }
+
+  it('leaves a session as it is here when an exercise was swapped, and still adds the others', async () => {
+    const items = [{ ...press, exerciseId: 'row' }];
+    const sets = [logged('row', 1, 8), logged('row', 2, 8)];
+    const { db, plan } = await merge(items, sets);
+    expect((await db.workouts.get('w1'))?.items).toEqual(items);
+    expect(await db.sets.toArray()).toEqual(sets);
+    expect(await db.workouts.get('w2')).toBeDefined();
+    expect(describePlan(plan)).toContain('Leaves as here: 1 session with different exercises or sets.');
+  });
+
+  it('does the same when an exercise with sets was added, or its sides changed', async () => {
+    const added = { id: 'i2', exerciseId: 'squat' };
+    const a = await merge([press, added], [{ ...logged('squat', 1, 8), id: 'w1:i2:1', itemId: 'i2' }]);
+    expect((await a.db.workouts.get('w1'))?.items).toHaveLength(2);
+    const sided = [{ ...press, eachSide: true }];
+    const b = await merge(sided, [{ ...logged('press', 1, 8), id: 'w1:i1:1:L', side: 'L' }]);
+    expect((await b.db.workouts.get('w1'))?.items).toEqual(sided);
+    expect(await b.db.sets.count()).toBe(1);
+  });
+
+  it('merges a session that still fits', async () => {
+    const { db, plan } = await merge([press], [logged('press', 2, 8)]);
+    expect(plan.left).toBe(0);
+    expect((await db.sets.toArray()).map((s) => [s.setNo, s.reps])).toEqual([[1, 5], [2, 8]]);
+  });
+
+  it('leaves out sets from a file with no sessions when they do not fit the one here', () => {
+    const plan = restorePlan(file({ sets: [logged('press', 1, 5)] }), 'merge', { workouts: [{ id: 'w1', items: [{ ...press, exerciseId: 'row' }] }], sets: [] });
+    expect(plan.rows.sets).toEqual([]);
   });
 });
 

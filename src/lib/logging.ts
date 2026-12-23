@@ -1,7 +1,7 @@
 import { db, uid, type Exercise, type Measure, type Routine, type RoutineItem, type SetEntry, type Side, type Workout } from '../db/schema';
 import { formatSeconds, hasValue, loadCount, loadNumber } from '../db/queries';
 import { bodyText, usesBodyWeight, type ShownAs } from './bodyweight';
-import { isStraight } from './method';
+import { isStraight, savesAs } from './method';
 import { BODY_WEIGHT_KEY } from './stats';
 
 export type NumKey = 'weight' | 'reps' | 'seconds' | 'metres';
@@ -172,8 +172,9 @@ export function followOrder(items: RoutineItem[], order: RoutineItem[]): Routine
 
 /**
  * Move an exercise to a gap (0 = before the first), saving the new order to the routine, so
- * it holds for future weeks, and to the session, when one is open. The gap counts the list
- * shown: the session's when there is one, else the routine's.
+ * it holds for future weeks, and to the session, when there is one. A finished session never
+ * changes the routine. The gap counts the list shown: the session's when there is one, else
+ * the routine's.
  */
 export async function reorderItems(where: { workoutId?: string; routineId?: string }, itemId: string, at: number): Promise<void> {
   await db.transaction('rw', db.workouts, db.routines, async () => {
@@ -183,7 +184,8 @@ export async function reorderItems(where: { workoutId?: string; routineId?: stri
     if (!shown) return;
     const order = moveItemTo(shown, itemId, at);
     if (w) await db.workouts.update(w.id, { items: order });
-    if (r) await db.routines.update(r.id, { items: w ? followOrder(r.items, order) : order });
+    // Putting a finished session in order changes that session only.
+    if (r && (!w || w.status === 'in_progress')) await db.routines.update(r.id, { items: w ? followOrder(r.items, order) : order });
   });
 }
 
@@ -303,38 +305,49 @@ const patchItem = async (workoutId: string, itemId: string, change: (i: RoutineI
 };
 
 /**
+ * The routine a change made in this session carries into. None when the session is finished
+ * (correcting History never changes the plan), when the exercise was added only for today, or
+ * when it was swapped only for today (the routine still has the other exercise in its place).
+ */
+async function planOf(w: Workout | undefined, itemId: string): Promise<Routine | undefined> {
+  if (w?.status !== 'in_progress' || !w.routineId) return undefined;
+  const item = w.items.find((i) => i.id === itemId);
+  const r = await db.routines.get(w.routineId);
+  return item && r?.items.some((i) => i.id === itemId && i.exerciseId === item.exerciseId) ? r : undefined;
+}
+
+/**
  * Change an exercise's rest between sets, in this session and in the routine it came from, so the
- * next session starts from it. Gives back whether the routine took it (an exercise added only to
- * this session has nowhere to go).
+ * next session starts from it. Gives back whether the routine took it (see `planOf`).
  */
 export async function setItemRest(workoutId: string, itemId: string, seconds: number | undefined): Promise<boolean> {
   return db.transaction('rw', db.workouts, db.routines, async () => {
     await patchItem(workoutId, itemId, (i) => ({ ...i, rest: seconds }));
-    const w = await db.workouts.get(workoutId);
-    const r = w?.routineId ? await db.routines.get(w.routineId) : undefined;
-    if (!r?.items.some((i) => i.id === itemId)) return false;
-    await db.routines.update(r.id, { items: r.items.map((i) => (i.id === itemId ? { ...i, rest: seconds } : i)) });
-    return true;
+    return writeBack(workoutId, itemId, ['rest']);
   });
 }
 
 /** What of a session's exercise is the plan, and so carries on into the routine. */
 const PLAN_FIELDS = ['sets', 'reps', 'load', 'rest', 'repsBySet', 'note', 'eachSide', 'method', 'rungs'] as const;
+type PlanField = (typeof PLAN_FIELDS)[number];
+/** The parts that together make the format, so they are copied together. */
+const FORMAT_FIELDS: readonly PlanField[] = ['method', 'rungs', 'repsBySet', 'sets', 'reps', 'eachSide'];
 
 /**
- * Copy an exercise's plan (sets, reps, load, rest, per-set reps, note, sides, format, straight-through rungs) from this session
- * to the routine it came from, so the routine itself moves on. Gives back whether there was one to update.
+ * Copy the given parts of an exercise's plan from this session to the routine it came from, so the
+ * routine itself moves on. Only what was changed is copied: the routine may have been edited since
+ * the session began, and the rest of it must stay. Gives back whether there was one to update.
  */
-export async function writeBack(workoutId: string, itemId: string): Promise<boolean> {
+export async function writeBack(workoutId: string, itemId: string, fields: readonly PlanField[]): Promise<boolean> {
   return db.transaction('rw', db.workouts, db.routines, async () => {
     const w = await db.workouts.get(workoutId);
     const item = w?.items.find((i) => i.id === itemId);
-    const r = w?.routineId ? await db.routines.get(w.routineId) : undefined;
-    if (!item || !r?.items.some((i) => i.id === itemId)) return false;
+    const r = await planOf(w, itemId);
+    if (!item || !r) return false;
     const items = r.items.map((i) => {
       if (i.id !== itemId) return i;
       const next = { ...i };
-      for (const k of PLAN_FIELDS) {
+      for (const k of fields) {
         if (item[k] === undefined) delete next[k];
         else (next as Record<string, unknown>)[k] = item[k];
       }
@@ -345,13 +358,25 @@ export async function writeBack(workoutId: string, itemId: string): Promise<bool
   });
 }
 
+/** Which parts of the plan a change touched. A new format takes all of its parts with it. */
+function changedFields(before: RoutineItem, after: RoutineItem): PlanField[] {
+  const changed = PLAN_FIELDS.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+  const format = changed.some((k) => k === 'method' || k === 'rungs' || k === 'repsBySet');
+  return format ? [...new Set([...changed, ...FORMAT_FIELDS])] : changed;
+}
+
 /** Change an exercise's plan in this session and in its routine. Gives back whether the routine took it. */
 export function changePlan(workoutId: string, itemId: string, change: (i: RoutineItem) => RoutineItem): Promise<boolean> {
   // Changes wait their turn, so two quick taps (High −, High −) each start from the stored item
   // the one before left, and neither is lost. A failed change does not hold up the next.
   const run = planQueue.then(async () => {
-    await patchItem(workoutId, itemId, change);
-    return writeBack(workoutId, itemId);
+    let fields: PlanField[] = [];
+    await patchItem(workoutId, itemId, (i) => {
+      const next = change(i);
+      fields = changedFields(i, next);
+      return next;
+    });
+    return writeBack(workoutId, itemId, fields);
   });
   planQueue = run.catch(() => undefined);
   return run;
@@ -406,11 +431,28 @@ export async function removeItem(workoutId: string, itemId: string): Promise<voi
   });
 }
 
-/** Do a different exercise in this slot. Sets logged for the old one do not carry over. */
+/**
+ * Left and right after a swap. Going to or from a single-sided exercise the sides follow the new
+ * one; between two alike they stay as they were. A timed format has no sides.
+ */
+export function swapSides(item: RoutineItem, from: Exercise | undefined, to: Exercise | undefined): RoutineItem {
+  if (item.method || !to || !!from?.unilateral === !!to.unilateral) return item;
+  const { eachSide: _old, ...rest } = item;
+  return to.unilateral ? { ...rest, eachSide: true } : rest;
+}
+
+/** Do a different exercise in this slot. Sets logged for the old one, and its tick, do not carry over. */
 export async function swapItem(workoutId: string, itemId: string, exerciseId: string): Promise<void> {
-  await db.transaction('rw', db.workouts, db.sets, async () => {
+  await db.transaction('rw', db.workouts, db.sets, db.exercises, async () => {
     await itemEntries(workoutId, itemId).delete();
-    await patchItem(workoutId, itemId, (i) => ({ ...i, exerciseId, note: undefined }));
+    const w = await db.workouts.get(workoutId);
+    const old = w?.items.find((i) => i.id === itemId);
+    if (!w || !old) return;
+    const [from, to] = await db.exercises.bulkGet([old.exerciseId, exerciseId]);
+    await db.workouts.update(workoutId, {
+      items: w.items.map((i) => (i.id === itemId ? { ...swapSides(i, from, to), exerciseId, note: undefined } : i)),
+      checked: (w.checked ?? []).filter((id) => id !== itemId),
+    });
   });
 }
 
@@ -428,6 +470,18 @@ export async function moveItem(workoutId: string, itemId: string, by: 1 | -1): P
   });
 }
 
+/**
+ * A routine's edited exercise, for a session that already has something logged for it. The sets
+ * logged fit the old exercise, format and sides, so if any of those changed the session keeps them
+ * and takes only the load, rest and note.
+ */
+function keepLogged(mine: RoutineItem, edited: RoutineItem): RoutineItem {
+  if (edited.exerciseId !== mine.exerciseId) return mine;
+  if (savesAs(edited) === savesAs(mine) && sidesOf(edited).length === sidesOf(mine).length) return { ...edited };
+  const { load, rest, note } = edited;
+  return { ...mine, load, rest, note };
+}
+
 type SessionCopy = Pick<Workout, 'title' | 'logStyle' | 'items'>;
 type RoutinePlan = Pick<Routine, 'name' | 'logStyle' | 'items'>;
 
@@ -440,7 +494,8 @@ type RoutinePlan = Pick<Routine, 'name' | 'logStyle' | 'items'>;
  * - the name and log style follow, unless the session had its own;
  * - an exercise taken out goes, unless it has something logged or ticked (`keep`);
  * - an exercise added comes in after the one before it in the routine;
- * - an exercise edited takes the new plan, unless the session had already changed it;
+ * - an exercise edited takes the new plan, unless the session had already changed it. One with
+ *   something logged or ticked stays the exercise it was, logged the way it was (`keepLogged`);
  * - a new order is followed, when the edit changed the order.
  */
 export function followRoutine(session: SessionCopy, before: RoutinePlan, after: RoutinePlan, keep: Set<string>): SessionCopy {
@@ -453,7 +508,8 @@ export function followRoutine(session: SessionCopy, before: RoutinePlan, after: 
     .map((i) => {
       const b = was.get(i.id);
       const a = now.get(i.id);
-      return a && b && same(i, b) && !same(a, b) ? { ...a } : i;
+      if (!a || !b || !same(i, b) || same(a, b)) return i;
+      return keep.has(i.id) ? keepLogged(i, a) : { ...a };
     });
 
   after.items.forEach((a, n) => {
@@ -505,11 +561,11 @@ export async function updateRoutine(id: string, changes: Partial<Routine>): Prom
 export type ListChange = 'swap' | 'add' | 'remove';
 
 /** The routine's exercise does a different exercise: same place, sets, reps, load, rest and superset; the note goes. */
-export function swapInRoutine(items: RoutineItem[], itemId: string, exerciseId: string): RoutineItem[] {
+export function swapInRoutine(items: RoutineItem[], itemId: string, exerciseId: string, from?: Exercise, to?: Exercise): RoutineItem[] {
   return normaliseGroups(
     items.map((i) => {
       if (i.id !== itemId) return i;
-      const { note: _note, ...rest } = i;
+      const { note: _note, ...rest } = swapSides(i, from, to);
       return { ...rest, exerciseId };
     }),
   );
@@ -580,22 +636,25 @@ export async function swapExercise(workoutId: string, itemId: string, exerciseId
     if (!routineToo) return false;
     const r = await routineHaving(await db.workouts.get(workoutId), itemId);
     if (!r) return false;
-    const name = r.single ? (await db.exercises.get(exerciseId))?.name : undefined;
-    await updateRoutine(r.id, { items: swapInRoutine(r.items, itemId, exerciseId), ...(name ? { name } : {}) });
+    const old = r.items.find((i) => i.id === itemId);
+    const [from, to] = await db.exercises.bulkGet([old?.exerciseId ?? '', exerciseId]);
+    const name = r.single ? to?.name : undefined;
+    await updateRoutine(r.id, { items: swapInRoutine(r.items, itemId, exerciseId, from, to), ...(name ? { name } : {}) });
     return true;
   });
 }
 
 /**
- * Add an exercise to the end of the session (3 sets) and, with `routineToo`, to its routine
+ * Add an exercise to the end of the session (3 sets, left and right if it is single-sided) and, with `routineToo`, to its routine
  * after the exercise it follows (`addToRoutine`). Gives back the new exercise's id in the
  * session and whether the routine changed.
  */
 export async function addExercise(workoutId: string, exerciseId: string, routineToo: boolean): Promise<{ itemId?: string; routine: boolean }> {
-  return db.transaction('rw', [db.workouts, db.sets, db.routines], async () => {
+  return db.transaction('rw', [db.workouts, db.sets, db.routines, db.exercises], async () => {
     const w = await db.workouts.get(workoutId);
     if (!w) return { routine: false };
-    const item: RoutineItem = { id: uid(), exerciseId, sets: 3 };
+    const sided = (await db.exercises.get(exerciseId))?.unilateral;
+    const item: RoutineItem = { id: uid(), exerciseId, sets: 3, ...(sided ? { eachSide: true } : {}) };
     const items = [...w.items, item];
     // The first exercise added to an empty session (a GPS recording, a programme day) makes it set by set.
     await db.workouts.update(workoutId, { items, logStyle: w.items.length ? w.logStyle : 'sets' });

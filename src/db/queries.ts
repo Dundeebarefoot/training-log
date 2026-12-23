@@ -315,12 +315,14 @@ export function repsNumber(reps?: string): number | undefined {
 }
 
 /**
- * The time a routine asks for, in seconds: "30 s" and "30–60 s" → 30, "2 min" → 120, "1:30" → 90.
+ * The time a routine asks for, in seconds: "30 s" and "30–60 s" → 30, "2 min" → 120, "1:30" and "1 min 30 s" → 90.
  * Undefined unless the text plainly says a time, so a bare "10" is never taken for one.
  */
 export function targetSeconds(target?: string): number | undefined {
   const clock = target?.match(/(\d+):(\d{2})/);
   if (clock) return Number(clock[1]) * 60 + Number(clock[2]);
+  const both = target?.match(/(\d+)\s*(?:m|mins?|minutes?)(?:\s+and)?\s*(\d+)\s*(?:s|secs?|seconds?)\b/i);
+  if (both) return Number(both[1]) * 60 + Number(both[2]);
   const m = target?.match(/(\d+(?:\.\d+)?)(?:\s*[–-]\s*\d+(?:\.\d+)?)?\s*(s|secs?|seconds?|mins?|minutes?)\b/i);
   return m ? Math.round(Number(m[1]) * (/^m/i.test(m[2]) ? 60 : 1)) : undefined;
 }

@@ -69,8 +69,8 @@ import {
 } from '../lib/method';
 import { amrapValues, clearLogged, clearRound, saveAmrap } from '../lib/methodRun';
 import { countsClockRounds, eachRoundWord, oneRoundWord, withClockRounds } from '../lib/bigNumber';
-import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
-import { BODY_WEIGHT_KEY, newRecords } from '../lib/stats';
+import { clearMethodRun, dropMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
+import { BODY_WEIGHT_KEY } from '../lib/stats';
 import { bodyText, shownAs } from '../lib/bodyweight';
 import { displayColour } from '../lib/colours';
 import { paperStyle } from '../lib/paper';
@@ -292,7 +292,8 @@ export function FocusExercise({
   onFinish: () => void;
   onAddSet: () => void;
   /** A set was taken away: the routine follows. */
-  onPlanChanged: () => void;
+  /** The plan was changed. `saved` says whether the routine took it too. */
+  onPlanChanged: (saved: boolean) => void;
   /** A whole set has just been logged. `more` says whether this exercise has sets left. */
   onSetDone: (more: boolean) => void;
   /** "Superset 1 of 2", when this exercise is done in turn with others. */
@@ -498,7 +499,7 @@ export function FocusExercise({
     await removeSet(workout.id, item.id, setNo);
     setDraft({});
     setPicked(undefined);
-    onPlanChanged();
+    onPlanChanged(await writeBack(workout.id, item.id, ['sets', 'repsBySet']));
   };
 
   /** Log every set still open exactly as last time: one tap for a session that repeats the last. */
@@ -556,8 +557,7 @@ export function FocusExercise({
             onBlur={async (e) => {
               const note = e.target.value.trim() || undefined;
               if (note !== item.note) {
-                await changePlan(workout.id, item.id, (i) => ({ ...i, note }));
-                onPlanChanged();
+                onPlanChanged(await changePlan(workout.id, item.id, (i) => ({ ...i, note })));
               }
               setNoting(false);
             }}
@@ -590,7 +590,7 @@ export function FocusExercise({
   /** Change the format, a ladder or the sides: this session's copy and the routine, never older sessions. */
   const changeFormat = async (change: (i: RoutineItem) => RoutineItem) => {
     let left = false;
-    await changePlan(workout.id, item.id, (i) => {
+    const saved = await changePlan(workout.id, item.id, (i) => {
       // The attached timer's format, not yet saved, is what the sheet was showing.
       const next = change(pin && !i.method ? asTimed(i, pin) : i);
       left = !!pin && !isTimed(formatOf(next));
@@ -607,7 +607,7 @@ export function FocusExercise({
         }),
       ),
     );
-    onPlanChanged();
+    onPlanChanged(saved);
   };
 
   /**
@@ -892,6 +892,7 @@ export function FocusExercise({
     startMethodRun(timer, {
       workoutId: workout.id,
       itemId: item.id,
+      exerciseId: exercise.id,
       name: exercise.name,
       method,
       done: firstOpen.setNo - 1,
@@ -923,6 +924,7 @@ export function FocusExercise({
       startMethodRun(timer, {
         workoutId: workout.id,
         itemId: item.id,
+        exerciseId: exercise.id,
         name: exercise.name,
         method: amrap,
         done: 0,
@@ -1311,12 +1313,15 @@ function ReorderList({
   nameOf,
   pictureFor,
   onMove,
+  keeps,
 }: {
   items: RoutineItem[];
   nameOf: (i: RoutineItem) => string;
   pictureFor: (i: RoutineItem) => ReactNode;
   /** Move an exercise to a gap in this list (0 = before the first). */
   onMove: (itemId: string, at: number) => void;
+  /** The routine follows the new order (not from a finished session). */
+  keeps: boolean;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ id: string; startY: number; dy: number; rows: { top: number; height: number }[]; at: number }>();
@@ -1385,7 +1390,7 @@ function ReorderList({
           </div>
         );
       })}
-      <p className="sub">The routine keeps the new order.</p>
+      {keeps && <p className="sub">The routine keeps the new order.</p>}
     </div>
   );
 }
@@ -1441,14 +1446,6 @@ export function RoutineList({
     const gap = at < items.length ? full.findIndex((i) => i.id === items[at].id) : full.length;
     void reorderItems({ workoutId: w?.id, routineId: w ? w.routineId : routine?.id }, itemId, gap);
   };
-
-  // On the wrap-up, say what this session beat.
-  const beaten = useLiveQuery(async () => {
-    if (sheet !== 'wrap' || !w) return [];
-    const ids = [...new Set(w.items.map((i) => i.exerciseId))];
-    const [workouts, history] = await Promise.all([db.workouts.toArray(), db.sets.where('exerciseId').anyOf(ids).toArray()]);
-    return newRecords({ workouts, sets: history, tracks: [] }, w.id, exercises.filter((e) => ids.includes(e.id)));
-  }, [sheet, w?.id, sets.length]);
 
   const open = async (item: RoutineItem) => {
     if (locked) return;
@@ -1508,7 +1505,9 @@ export function RoutineList({
   const dropItem = async (i: RoutineItem) => {
     if (!w) return;
     const too = await todayOrRoutine('remove', `Remove ${nameOf(i)}`, i);
-    if (too !== undefined) done(await removeExercise(w.id, i.id, too));
+    if (too === undefined) return;
+    dropMethodRun(timer, w.id, i.id);
+    done(await removeExercise(w.id, i.id, too));
   };
   const remove = async () => {
     if (!w) return;
@@ -1597,6 +1596,7 @@ export function RoutineList({
             nameOf={nameOf}
             pictureFor={(i) => ExercisePicture[pictureOf(exerciseById.get(i.exerciseId)!)]}
             onMove={reorder}
+            keeps={live && !!routine}
           />
         ) : (
           chunks.map((chunk) =>
@@ -1626,16 +1626,6 @@ export function RoutineList({
 
       {sheet === 'wrap' && (
         <Sheet title="How did it go?" onClose={() => setSheet(undefined)}>
-          {beaten && beaten.length > 0 && (
-            <div className="card stack records-card">
-              <b>New personal best{beaten.length === 1 ? '' : 's'}</b>
-              {beaten.map((line) => (
-                <span key={line} className="sub">
-                  {line}
-                </span>
-              ))}
-            </div>
-          )}
           <div className="ask">
             <h2>How hard was it?</h2>
             <Chips className="five" options={RPE} value={w?.rpe as (typeof RPE)[number] | undefined} onChange={(v) => patch({ rpe: v })} />
@@ -1856,7 +1846,9 @@ export function RoutineList({
             setSheet('details');
             if (!target || target.exerciseId === e.id) return;
             const too = await todayOrRoutine('swap', `Swap ${nameOf(target)} for ${e.name}`, target);
-            if (too !== undefined) done(await swapExercise(w.id, target.id, e.id, too));
+            if (too === undefined) return;
+            dropMethodRun(timer, w.id, target.id);
+            done(await swapExercise(w.id, target.id, e.id, too));
           }}
         />
       )}
@@ -2041,9 +2033,9 @@ export function ExerciseFlow({
           onFinish={() => void finishExercise()}
           onAddSet={async () => {
             await addSet(w.id, item.id);
-            await savedHint(await writeBack(w.id, item.id));
+            await savedHint(await writeBack(w.id, item.id, ['sets', 'repsBySet']));
           }}
-          onPlanChanged={async () => savedHint(await writeBack(w.id, item.id))}
+          onPlanChanged={(saved) => void savedHint(saved)}
           onSetDone={afterSet}
           groupNote={groupNote}
           info={info}

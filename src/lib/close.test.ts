@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, TABLES, type Routine, type SetEntry, type Track, type Workout } from '../db/schema';
 import { closeStaleWorkouts } from './close';
-import { changePlan, writeBack } from './logging';
+import { changePlan, reorderItems, setItemRest, writeBack } from './logging';
 import { parseIso } from './dates';
 
 const TODAY = '2026-11-28';
@@ -167,9 +167,36 @@ describe('a session’s changes carry into the routine', () => {
     expect((await db.workouts.get('w'))?.items[0].sets).toBe(5);
   });
 
+  it('a finished session never changes the routine: a note, the rest, a set or the order', async () => {
+    await db.workouts.update('w', { status: 'done' });
+    await db.routines.update('r1', { items: [{ ...routine.items[0], sets: 5, reps: '12', rest: 120 }, routine.items[1]] });
+    const now = await db.routines.get('r1');
+    expect(await changePlan('w', 'i1', (i) => ({ ...i, note: 'Felt easy' }))).toBe(false);
+    expect(await setItemRest('w', 'i1', 45)).toBe(false);
+    expect(await writeBack('w', 'i1', ['sets', 'repsBySet'])).toBe(false);
+    await reorderItems({ workoutId: 'w', routineId: 'r1' }, 'i2', 0);
+    expect(await db.routines.get('r1')).toEqual(now);
+    // The session itself took all of it.
+    const items = (await db.workouts.get('w'))!.items;
+    expect(items.map((i) => i.id)).toEqual(['i2', 'i1']);
+    expect(items[1]).toMatchObject({ sets: 3, note: 'Felt easy', rest: 45 });
+  });
+
+  it('copies only what was changed, so a routine edited since the session began keeps the rest', async () => {
+    await db.routines.update('r1', { items: [{ ...routine.items[0], sets: 5, reps: '12' }, routine.items[1]] });
+    expect(await changePlan('w', 'i1', (i) => ({ ...i, note: 'Slower' }))).toBe(true);
+    expect((await db.routines.get('r1'))?.items[0]).toMatchObject({ sets: 5, reps: '12', note: 'Slower' });
+  });
+
+  it('an exercise swapped just for today keeps its changes to today', async () => {
+    await db.workouts.update('w', { items: [{ id: 'i1', exerciseId: 'row', sets: 3 }, routine.items[1]] });
+    expect(await changePlan('w', 'i1', (i) => ({ ...i, note: 'New to me', sets: 2 }))).toBe(false);
+    expect((await db.routines.get('r1'))?.items[0]).toEqual(routine.items[0]);
+  });
+
   it('says so when there is no routine item to update', async () => {
     await db.workouts.add(workout('quick', TODAY, { items: [{ id: 'x', exerciseId: 'press' }] }));
-    expect(await writeBack('quick', 'x')).toBe(false);
+    expect(await writeBack('quick', 'x', ['sets'])).toBe(false);
     expect(await changePlan('w', 'missing', (i) => i)).toBe(false);
   });
 });

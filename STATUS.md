@@ -1,9 +1,31 @@
 # Status
 
-Last updated 22 December 2026. Work happens on `further-development`;
+Last updated 23 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## 22 December 2026: choose the alarm
+## 23 December 2026: Codex's review before version 1.0
+
+Codex reviewed `86e92fb`. All ten findings were real and are fixed, each bug
+with a test:
+
+- Merging a backup leaves a session as it is here when its exercises or sets
+  no longer fit the file's copy, and says so before you confirm.
+- An EMOM or Intervals run never writes over a round logged by hand.
+- Editing a routine no longer changes how an exercise already logged today is
+  logged (its sides, format or exercise).
+- Swapping an exercise stops its run and takes its tick off.
+- A finished session never changes the routine. An open one copies back only
+  what you changed (`writeBack`), and nothing for a swap made just for today.
+- A session with a run under way is kept across midnight.
+- A backup with a missing or broken list is refused.
+- Single-sided exercises added or swapped in are logged left and right.
+- "1 min 30 s" is read as 90 seconds.
+- Quieter: no personal bests on the finish sheet; "Personal bests" in Review
+  and "Used in" on an exercise are closed rows that open.
+
+The midnight and swap fixes were also tried in a desktop browser at 375 px. Not on the phone.
+
+## Published 22 December 2026 (commit `dcc09ad`): choose the alarm
 
 Settings, and the Timer's options, have four alarms (Soft, Bell, Rising,
 Buzzer) and three volumes; a tap picks one and plays it (`src/lib/alarm.ts`).

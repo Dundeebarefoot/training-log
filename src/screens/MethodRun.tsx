@@ -50,6 +50,9 @@ export function useMethodRun(): MethodRun | undefined {
   return useSyncExternalStore(subscribe, () => current);
 }
 
+/** The session a run belongs to, so it is not tidied away at midnight before its first round is saved. */
+export const runningWorkoutId = (): string | undefined => current?.workoutId;
+
 type Timer = ReturnType<typeof useTimer>;
 
 /** Seconds the run has gone on, get-ready included: what `roundsDue` reads against the phases. */
@@ -69,7 +72,7 @@ function tick(run: MethodRun, rounds: number[]): Promise<boolean> {
  */
 export function startMethodRun(
   timer: Timer,
-  opts: { workoutId: string; itemId: string; name: string; method: ExerciseMethod; done: number; values: SetValues; pin: boolean; prep: number },
+  opts: { workoutId: string; itemId: string; exerciseId: string; name: string; method: ExerciseMethod; done: number; values: SetValues; pin: boolean; prep: number },
 ): void {
   const phases = runPhases(opts.method, opts.done, opts.prep);
   if (!phases.length) return;
@@ -77,6 +80,7 @@ export function startMethodRun(
     id: uid(),
     workoutId: opts.workoutId,
     itemId: opts.itemId,
+    exerciseId: opts.exerciseId,
     method: opts.method,
     firstRound: opts.done + 1,
     values: opts.values,
@@ -97,6 +101,14 @@ function endAmrap(run: MethodRun, timer: Timer): void {
 /** The ended AMRAP has been logged or discarded: the run is over. */
 export function clearMethodRun(): void {
   setRun(undefined);
+}
+
+/** An exercise is being swapped or taken out: stop its run, if it has one, and save nothing more. */
+export function dropMethodRun(timer: Timer, workoutId: string, itemId: string): void {
+  const run = current;
+  if (!run || run.workoutId !== workoutId || run.itemId !== itemId) return;
+  setRun(undefined);
+  if (timer.owner === run.id) timer.stop();
 }
 
 /**

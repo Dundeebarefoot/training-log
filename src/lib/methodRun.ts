@@ -23,6 +23,8 @@ export interface MethodRun {
   id: string;
   workoutId: string;
   itemId: string;
+  /** The exercise in that place at Start: if it is swapped, the run no longer belongs there. Runs from before this lack it. */
+  exerciseId?: string;
   /** The whole method, every round. */
   method: ExerciseMethod;
   /** The round the timer's first round stands for: 1, or 5 when carrying on after 4. */
@@ -56,19 +58,22 @@ export function roundsDue(run: Pick<MethodRun, 'firstRound' | 'ticked' | 'method
 
 /**
  * Save the given rounds of a run at its target values, and the method with them when it came
- * from the attached timer. Gives back whether anything was saved (the session may be gone).
+ * from the attached timer. A round already logged by hand is left as it is. Gives back whether anything was saved (the session may be gone).
  */
 export async function saveRounds(run: MethodRun, rounds: number[]): Promise<boolean> {
   if (!rounds.length) return false;
   const workout = await db.workouts.get(run.workoutId);
   let item = workout?.items.find((i) => i.id === run.itemId);
   const exercise = item && (await db.exercises.get(item.exerciseId));
-  if (!workout || !item || !exercise) return false;
+  if (!workout || !item || !exercise || (run.exerciseId && run.exerciseId !== exercise.id)) return false;
   if (run.pin && !item.method) {
     await changePlan(workout.id, item.id, (i) => (i.method ? i : asTimed(i, run.method)));
     item = asTimed(item, run.method);
   }
-  for (const setNo of rounds) await saveSet(workout, item as RoutineItem, exercise, setNo, run.values);
+  const byHand = new Set((await db.sets.where('workoutId').equals(workout.id).toArray()).filter((s) => s.itemId === run.itemId && hasValue(s)).map((s) => s.setNo));
+  for (const setNo of rounds) {
+    if (!byHand.has(setNo)) await saveSet(workout, item as RoutineItem, exercise, setNo, run.values);
+  }
   return true;
 }
 

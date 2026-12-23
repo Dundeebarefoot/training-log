@@ -3,7 +3,7 @@ import type { Exercise, SetEntry } from '../db/schema';
 import { setsLine, setVolume } from '../db/queries';
 import { effectiveLoad, guessBodyweight, shownAs, usesBodyWeight } from './bodyweight';
 import { loggedLine } from './method';
-import { metricsFor, metricValue, newRecords, records } from './stats';
+import { metricsFor, metricValue, records } from './stats';
 
 const set = (setNo: number, reps: number, weight?: number, over: Partial<SetEntry> = {}): SetEntry => ({
   id: `s${setNo}`,
@@ -74,11 +74,5 @@ describe('how it reads', () => {
       'Most weight added: BW + 10 kg × 5',
       'Most reps in a set: 12',
     ]);
-  });
-
-  it('counts the first weight added as heavier than sets from before', () => {
-    const w = (id: string) => ({ id, date: '2026-11-24', startedAt: 1, spaceId: 's', title: 't', logStyle: 'sets' as const, items: [], status: 'done' as const });
-    const sets = [set(1, 8, undefined, { workoutId: 'old' }), set(1, 5, 10, { workoutId: 'new' })];
-    expect(newRecords({ workouts: [w('old'), w('new')], sets, tracks: [] }, 'new', [pullUps])).toEqual(['Pull-ups: heaviest yet, BW + 10 kg × 5']);
   });
 });

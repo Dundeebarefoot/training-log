@@ -1473,12 +1473,6 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-/* Its own green edge: .card has no border since the design review. Step 3
-   decides whether it stays. */
-.records-card {
-  border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--line));
-}
-
 /* ── Month calendar ──────────────────────────────────────── */
 .month-head {
   display: flex;

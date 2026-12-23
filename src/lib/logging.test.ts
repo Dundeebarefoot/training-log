@@ -344,6 +344,29 @@ describe('routine edits reaching a session already open', () => {
     expect(next.items.find((i) => i.id === 'b')).toEqual(swapped);
   });
 
+  it('an exercise with sets logged stays logged the way it was', async () => {
+    const plain: RoutineItem = { id: 'i1', exerciseId: 'press', sets: 3, reps: '8' };
+    await db.routines.put({ id: 'r', spaceId: 's1', name: 'R', logStyle: 'sets', order: 0, items: [plain] });
+    await db.workouts.put(workout({ routineId: 'r', items: [plain] }));
+    await saveSet(workout(), plain, press, 1, { weight: 16, reps: 8 });
+    const now = async () => (await db.workouts.get('w1'))!.items[0];
+
+    // Each side, or another exercise: not over what is logged. The rest and note still follow.
+    await updateRoutine('r', { items: [{ ...plain, eachSide: true, rest: 90 }] });
+    expect(await now()).toEqual({ ...plain, rest: 90 });
+    expect(setsDone(await now(), await db.sets.toArray())).toBe(1);
+
+    await db.workouts.update('w1', { items: [{ ...plain }] });
+    await db.routines.update('r', { items: [plain] });
+    await updateRoutine('r', { items: [{ ...plain, exerciseId: 'squat' }] });
+    expect((await now()).exerciseId).toBe('press');
+
+    // More sets of the same kind is fine.
+    await db.routines.update('r', { items: [plain] });
+    await updateRoutine('r', { items: [{ ...plain, sets: 5 }] });
+    expect((await now()).sets).toBe(5);
+  });
+
   it('leaves alone what the edit did not touch: a removal or order just for today, a session name', () => {
     const today = { title: 'Monday extra', logStyle: 'session' as const, items: [c, a] };
     const next = followRoutine(today, before, { ...before, name: 'B', items: [a, b, { ...c, sets: 4 }] }, new Set());

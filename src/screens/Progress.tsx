@@ -9,7 +9,7 @@ import { formatMinutes, formatVolume, records, summarise, weeksAgo, type Week } 
 import { shownAs } from '../lib/bodyweight';
 import { formatDistance } from '../lib/track';
 import { useDistanceUnit } from '../trackContext';
-import { Chips, Field, Icon, SectionTitle } from '../ui';
+import { Chips, Field, FoldCard, Icon } from '../ui';
 
 const RANGES = [4, 12, 52, 0] as const;
 type Range = (typeof RANGES)[number];
@@ -64,10 +64,10 @@ export function ProgressBody() {
     .map((e) => {
       const all = records(data.sets.filter((x) => x.exerciseId === e.id && allDone.has(x.workoutId) && hasValue(x)), shownAs(e));
       const top = all.find((r) => r.label === 'Best estimated 1RM') ?? all[all.length - 1];
-      return top && { e, top, fresh: inScope.has(top.workoutId) };
+      return top && { e, top };
     })
     .filter((x): x is NonNullable<typeof x> => !!x)
-    .sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.top.date.localeCompare(a.top.date));
+    .sort((a, b) => b.top.date.localeCompare(a.top.date));
 
   // A stat with nothing behind it (no effort logged, nothing lifted, no route) is left out rather
   // than shown as "–" (design review step 5). An odd one out spans the row (styles.css).
@@ -117,24 +117,19 @@ export function ProgressBody() {
       )}
 
       {bests.length > 0 && (
-        <>
-          <SectionTitle>Personal bests</SectionTitle>
-          <div className="card flush">
-            {bests.slice(0, 30).map(({ e, top, fresh }) => (
-              <Link key={e.id} to={`/exercise/${e.id}`} className="row">
-                <div className="grow">
-                  <div className="title">{e.name}</div>
-                  <div className="sub">
-                    {top.label}: {top.value} · {niceDate(top.date, today)}
-                  </div>
+        <FoldCard title="Personal bests" count={bests.length}>
+          {bests.map(({ e, top }) => (
+            <Link key={e.id} to={`/exercise/${e.id}`} className="row">
+              <div className="grow">
+                <div className="title">{e.name}</div>
+                <div className="sub">
+                  {top.label}: {top.value} · {niceDate(top.date, today)}
                 </div>
-                {fresh && <span className="badge ok">New</span>}
-                {Icon.chevRight}
-              </Link>
-            ))}
-          </div>
-          <p className="sub">Finished sessions only. "New" marks a best in this range.</p>
-        </>
+              </div>
+              {Icon.chevRight}
+            </Link>
+          ))}
+        </FoldCard>
       )}
     </>
   );

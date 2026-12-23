@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Exercise, SetEntry, Workout } from '../db/schema';
-import { e1rm, formatMinutes, formatVolume, metricValue, newRecords, records, sideGap, summarise, weeksAgo, weekStart } from './stats';
+import type { SetEntry, Workout } from '../db/schema';
+import { e1rm, formatMinutes, formatVolume, metricValue, records, sideGap, summarise, weeksAgo, weekStart } from './stats';
 
 const workout = (id: string, date: string, over: Partial<Workout> = {}): Workout => ({
   id,
@@ -87,14 +87,6 @@ describe('records', () => {
     expect(metricValue(session, 'volume')).toBe(166);
     expect(metricValue(session, 'reps')).toBe(8);
     expect(metricValue([], 'top')).toBeUndefined();
-  });
-
-  it('names what a session beat, but not a first attempt', () => {
-    const press: Exercise = { id: 'press', name: 'Press', measure: 'weight_reps', links: [] };
-    const fresh: Exercise = { id: 'new', name: 'New', measure: 'weight_reps', links: [] };
-    const more = { ...input, sets: [...sets, set('c', '2026-11-24', 40, 3), set('c', '2026-11-24', 10, 5, { exerciseId: 'new' })] };
-    expect(newRecords(more, 'c', [press, fresh])).toEqual(['Press: heaviest yet, 40 kg × 3']);
-    expect(newRecords(input, 'b', [press])).toEqual([]); // 20 kg does not beat a pair of 16s
   });
 
   it('measures the gap between sides', () => {

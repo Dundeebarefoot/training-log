@@ -1,6 +1,6 @@
-import type { Exercise, Measure, SetEntry, Track, Workout } from '../db/schema';
+import type { Measure, SetEntry, Track, Workout } from '../db/schema';
 import { formatSeconds, formatWeight, hasValue, setVolume } from '../db/queries';
-import { bodyText, effectiveLoad, shownAs, type ShownAs } from './bodyweight';
+import { bodyText, effectiveLoad, type ShownAs } from './bodyweight';
 import { addDays, daysBetween, parseIso } from './dates';
 
 export interface StatsInput {
@@ -276,48 +276,6 @@ export function sideGap(sets: SetEntry[]): { stronger: 'L' | 'R'; share: number 
   const r = total('R');
   if (!l || !r || l === r) return undefined;
   return { stronger: l > r ? 'L' : 'R', share: Math.abs(l - r) / Math.min(l, r) };
-}
-
-/**
- * What this session beat: for each exercise in it, a line when it set a new heaviest weight,
- * best estimated 1RM, or most reps, time or distance in a set, against every earlier finished session.
- */
-export function newRecords(input: StatsInput, workoutId: string, exercises: Exercise[]): string[] {
-  const here = input.sets.filter((s) => s.workoutId === workoutId && hasValue(s));
-  const done = new Set(input.workouts.filter((w) => w.status === 'done' && w.id !== workoutId).map((w) => w.id));
-  const out: string[] = [];
-  for (const ex of exercises) {
-    const mine = here.filter((s) => s.exerciseId === ex.id);
-    const before = input.sets.filter((s) => s.exerciseId === ex.id && done.has(s.workoutId) && hasValue(s));
-    if (!mine.length || !before.length) continue; // a first go is a start, not a record
-    const beat = (score: (s: SetEntry) => number | undefined): SetEntry | undefined => {
-      const top = best(mine, score);
-      const old = max(before.map(score));
-      return top && old != null && score(top)! > old ? top : undefined;
-    };
-    if (shownAs(ex) === 'bodyweight') {
-      // Sets from before weight could be added count as nothing added.
-      const heavy = beat((x) => load(x) ?? 0);
-      const reps = beat((x) => x.reps);
-      if (heavy) out.push(`${ex.name}: heaviest yet, ${bodyText(heavy.weight, heavy.count)} × ${heavy.reps ?? '?'}`);
-      else if (reps) out.push(`${ex.name}: most in a set yet, ${reps.reps}`);
-    } else if (ex.measure === 'weight_reps') {
-      const heavy = beat(load);
-      const strong = beat(e1rm);
-      if (heavy) out.push(`${ex.name}: heaviest yet, ${formatWeight(heavy.weight!, heavy.count)} × ${heavy.reps ?? '?'}`);
-      else if (strong) out.push(`${ex.name}: best estimated 1RM, ${Math.round(e1rm(strong)!)} kg`);
-    } else if (ex.measure === 'time') {
-      const s = beat((x) => x.seconds);
-      if (s) out.push(`${ex.name}: longest yet, ${formatSeconds(s.seconds!)}`);
-    } else if (ex.measure === 'distance') {
-      const s = beat((x) => x.metres);
-      if (s) out.push(`${ex.name}: farthest yet, ${s.metres} m`);
-    } else {
-      const s = beat((x) => x.reps);
-      if (s) out.push(`${ex.name}: most in a set yet, ${s.reps}`);
-    }
-  }
-  return out;
 }
 
 /** "4,200 kg", or tonnes once the number gets long. */

@@ -184,6 +184,21 @@ export interface IconOption<K extends string> {
   icon: ReactNode;
 }
 
+/** A closed row that opens to a list: for things worth having to hand but not worth showing first. */
+export function FoldCard({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="card flush">
+      <button type="button" className="row section-row" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        <span className="grow title">{title}</span>
+        <span className="sub">{count}</span>
+        <span className={`chev${open ? ' open' : ''}`}>{Icon.chevDown}</span>
+      </button>
+      {open && children}
+    </div>
+  );
+}
+
 /** Shows the chosen icon; tapping it opens a grid of the others to pick from. */
 export function IconPicker<K extends string>({
   label,

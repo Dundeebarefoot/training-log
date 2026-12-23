@@ -23,7 +23,7 @@ import { canUseBodyWeight, guessBodyweight, shownAs, usesBodyWeight, type ShownA
 import { cleanUrl, videoFor, videoSearchUrl } from '../lib/videos';
 import { BODY_WEIGHT_KEY, METRIC_LABEL, METRIC_UNIT, metricsFor, metricValue, records, sideGap, type Metric } from '../lib/stats';
 import { LineChart } from '../charts';
-import { Chips, Field, Icon, IconPicker, MultiChips, Page, SectionTitle, Sheet, useFeedback } from '../ui';
+import { Chips, Field, FoldCard, Icon, IconPicker, MultiChips, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { guessExercisePicture, pictureOf } from '../lib/activities';
 import { EXERCISE_PICTURE_OPTIONS } from '../icons';
 import { EQUIPMENT, equipmentLabel, kitList, needsOf } from '../lib/equipment';
@@ -481,11 +481,6 @@ export function ExerciseDetail() {
         <span className="badge">{MEASURE_LABEL[e.measure]}</span>
         {e.equipment && <span className="badge">{e.equipment}</span>}
         {needsOf(e).length > 0 && <span className="badge">Needs {kitList(needsOf(e)).toLowerCase()}</span>}
-        {used.map((r) => (
-          <Link key={r.id} to={`/routine/${r.id}`} className="badge">
-            {spaces.find((s) => s.id === r.spaceId)?.name} · {r.name}
-          </Link>
-        ))}
       </div>
 
       {works.main.length > 0 && (
@@ -493,6 +488,20 @@ export function ExerciseDetail() {
           <b>{muscleList(works.main)}</b>
           {works.also.length > 0 && <span className="sub"> · also {muscleList(works.also).toLowerCase()}</span>}
         </p>
+      )}
+
+      {used.length > 0 && (
+        <FoldCard title="Used in" count={used.length}>
+          {used.map((r) => (
+            <Link key={r.id} to={`/routine/${r.id}`} className="row">
+              <div className="grow">
+                <div className="title">{r.name}</div>
+                <div className="sub">{spaces.find((s) => s.id === r.spaceId)?.name}</div>
+              </div>
+              {Icon.chevRight}
+            </Link>
+          ))}
+        </FoldCard>
       )}
 
       {(e.cues || e.adjustments || e.links.length > 0 || e.parts?.length) && (
