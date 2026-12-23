@@ -38,10 +38,11 @@ briefly in plain English, and keep the code simple and well commented.
   hard to get back, or if you're unsure it's what they asked for.
 - **Where files live** (the owner, 22 December 2026): code, plans and status
   go here. Finished designs, documents and other files go in the project's
-  folder in the owner's own storage, never in this public repository. Keys
-  and passwords go only in the owner's password manager. Names are lowercase
-  with hyphens. Work isn't finished until it is saved; end with `Saved to:`
-  and a link.
+  folder in the owner's own storage, never in this public repository. Secret
+  keys go in the owner's private storage, which is never shared, and account
+  passwords in their password manager: neither ever goes in this repository.
+  Names are lowercase with hyphens. Work isn't finished until it is saved;
+  end with `Saved to:` and a link.
 - **The database is `src/db/schema.ts`.** People have real logs on their
   devices, so:
   - to change the shape of the data, add a new `this.version(n+1)` with an
