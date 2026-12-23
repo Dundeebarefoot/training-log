@@ -36,6 +36,13 @@ briefly in plain English, and keep the code simple and well commented.
   `npm test` and `npm run build` pass and there are no conflicts, then say in
   one line what changed. Ask first only if it deletes something that would be
   hard to get back, or if you're unsure it's what they asked for.
+- **Working alongside the owner** (the owner, 23 December 2026): do what an
+  exceptional person in the field would, and tell the owner only the one or
+  two things that change the result. For choices that matter, show the real
+  options, what an expert would weigh up, and your pick. Give reasons in one
+  plain line. The first time a term comes up, say what it's for and what it
+  connects to. If another way might beat the usual one, say so, and whether
+  it's proven or an idea to test. No lessons, quizzes or scores.
 - **Where files live** (the owner, 22 December 2026): code, plans and status
   go here. Finished designs, documents and other files go in the project's
   folder in the owner's own storage, never in this public repository. Secret
